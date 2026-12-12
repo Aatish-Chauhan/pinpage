@@ -2,6 +2,64 @@ from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
 
+import json
+
+MAX_CHARS = 120000
+MAX_PAGES = 40
+
+
+def error(message, code, status):
+    return JsonResponse({"error": message, "code": code}, status=status)
+
+
+def read_json(request):
+    
+    try:
+        data = json.loads(request.body)
+    except (ValueError, TypeError):
+        return None
+    return data if isinstance(data, dict) else None
+
+def is_int(value):
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def check_pdf_input(data):
+    text = data.get("text")
+    page_from = data.get("pageFrom")
+    page_to = data.get("pageTo")
+
+    if not isinstance(text, str) or not text.strip():
+        return error("There is no text to work with. Please select pages that contain text.", "BAD_REQUEST", 400)
+    if not is_int(page_from) or not is_int(page_to) or page_from < 1 or page_to < page_from:
+        return error("The page range is not valid. Please check the page numbers.", "BAD_REQUEST", 400)
+    if page_to - page_from + 1 > MAX_PAGES or len(text) > MAX_CHARS:
+        return error("That is too much text at once. Please choose 40 pages or fewer.", "TEXT_TOO_LONG", 413)
+    return None
+
+def check_count(data):
+    count = data.get("count", 5)
+    if not is_int(count) or count < 1 or count > 10:
+        return error("Please choose between 1 and 10 questions.", "BAD_REQUEST", 400)
+    return None
+
+
+def check_notes_input(data):
+    items = data.get("items")
+    if not isinstance(items, list) or len(items) < 1 or len(items) > 100:
+        return error("Please add between 1 and 100 notes to make a quiz.", "BAD_REQUEST", 400)
+    for item in items:
+        if not isinstance(item, dict):
+            return error("One of your notes could not be read.", "BAD_REQUEST", 400)
+        if item.get("type") not in ("definition", "highlight", "quote"):
+            return error("One of your notes has an unknown type.", "BAD_REQUEST", 400)
+        text = item.get("text")
+        if not isinstance(text, str) or not text.strip():
+            return error("One of your notes is empty.", "BAD_REQUEST", 400)
+        page = item.get("page")
+        if page is not None and (not is_int(page) or page < 1):
+            return error("One of your notes has an invalid page number.", "BAD_REQUEST", 400)
+    return None
 
 @csrf_exempt
 @require_GET
@@ -12,6 +70,14 @@ def health(request):
 @csrf_exempt
 @require_POST
 def summarise(request):
+    data = read_json(request)
+    if data is None:
+        return error("Something went wrong with the request. Please try again.", "BAD_REQUEST", 400)
+
+    problem = check_pdf_input(data)
+    if problem:
+        return problem
+
     return JsonResponse({
         "summary": "Process scheduling decides which ready process gets the CPU next. The chapter compares FCFS, SJF, priority and round robin scheduling.",
         "keyPoints": [
@@ -20,11 +86,27 @@ def summarise(request):
         ],
     })
 
-
-
 @csrf_exempt
 @require_POST
 def quiz(request):
+    data = read_json(request)
+    if data is None:
+        return error("Something went wrong with the request. Please try again.", "BAD_REQUEST", 400)
+
+    source = data.get("source")
+    if source == "pdf":
+        problem = check_pdf_input(data)
+    elif source == "notes":
+        problem = check_notes_input(data)
+    else:
+        return error("Please choose where to make the quiz from: the PDF or your notes.", "BAD_REQUEST", 400)
+    if problem:
+        return problem
+
+    problem = check_count(data)
+    if problem:
+        return problem
+
     return JsonResponse({
         "questions": [
             {
