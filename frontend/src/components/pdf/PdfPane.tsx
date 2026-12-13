@@ -6,6 +6,7 @@ import { usePdfDocument } from '../../hooks/usePdfDocument'
 import { usePdfSelection } from '../../hooks/usePdfSelection'
 import { useAppStore } from '../../store/useAppStore'
 import { SelectionMenu } from './SelectionMenu'
+import { SummariseDialog } from './SummariseDialog'
 import { PdfToolbar } from './PdfToolbar'
 
 // The README requires this in the same module that renders <Document>/<Page>.
@@ -19,7 +20,8 @@ const MAX_ZOOM = 3
 const ZOOM_STEP = 0.25
 
 export function PdfPane() {
-  const { file, openFile, handleLoaded } = usePdfDocument()
+  const { file, openFile, handleLoaded, getPdf } = usePdfDocument()
+  const [summariseOpen, setSummariseOpen] = useState(false)
   // 1 = fit pane width. Page width = pane width × zoom, so it re-fits on resize.
   const [zoom, setZoom] = useState(1)
   const { ref, width } = useElementWidth<HTMLDivElement>()
@@ -38,7 +40,14 @@ export function PdfPane() {
         onZoomIn={() => setZoom((z) => Math.min(z + ZOOM_STEP, MAX_ZOOM))}
         onZoomOut={() => setZoom((z) => Math.max(z - ZOOM_STEP, MIN_ZOOM))}
         onFileChosen={handleFileChosen}
+        onSummarise={() => setSummariseOpen((open) => !open)}
       />
+      {summariseOpen && (
+        // zero-height anchor so the dialog floats over the page instead of pushing it down
+        <div className="relative">
+          <SummariseDialog getPdf={getPdf} onClose={() => setSummariseOpen(false)} />
+        </div>
+      )}
       {/* stable gutter: the scrollbar appearing must not change the measured width */}
       <div ref={ref} className="relative min-h-0 flex-1 overflow-auto p-4 [scrollbar-gutter:stable]">
         {file ? (

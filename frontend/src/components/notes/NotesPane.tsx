@@ -4,6 +4,7 @@ import StarterKit from '@tiptap/starter-kit'
 import { useNotesInsert } from '../../hooks/useNotesInsert'
 import { useNotesSync } from '../../hooks/useNotesSync'
 import { useAppStore } from '../../store/useAppStore'
+import { AiSummary } from './AiSummary'
 import { Definition } from './Definition'
 import { NotesToolbar } from './NotesToolbar'
 import { PageChip } from './PageChip'
@@ -12,7 +13,7 @@ import { Quote } from './Quote'
 export function NotesPane() {
   const currentDoc = useAppStore((s) => s.currentDoc)
   const editor = useEditor({
-    extensions: [StarterKit, Highlight, Definition, PageChip, Quote],
+    extensions: [StarterKit, Highlight, Definition, PageChip, Quote, AiSummary],
     editable: false, // enabled once the current document's notes have loaded
     editorProps: {
       attributes: { class: 'notes-editor', 'aria-label': 'Notes' },

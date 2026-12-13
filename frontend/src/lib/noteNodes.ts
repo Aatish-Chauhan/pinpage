@@ -1,4 +1,5 @@
 import type { JSONContent } from '@tiptap/react'
+import type { SummariseResponse } from '../api/types'
 
 export type NoteKind = 'heading' | 'text' | 'list' | 'definition' | 'highlight' | 'quote'
 
@@ -27,4 +28,29 @@ export function buildNoteNode(kind: NoteKind, text: string, docId: string, page:
     case 'quote':
       return { type: 'quote', attrs: { docId, page, quote: text } }
   }
+}
+
+const textNodes = (text: string): JSONContent[] => (text ? [{ type: 'text', text }] : [])
+
+// The AI summary card: summary paragraph, key points with page chips, then any terms as definitions.
+export function buildAiSummaryNode(res: SummariseResponse, from: number, to: number, docId: string): JSONContent {
+  const chip = (page: number): JSONContent => ({ type: 'pageChip', attrs: { docId, page } })
+  const content: JSONContent[] = [{ type: 'paragraph', content: textNodes(res.summary) }]
+
+  if (res.keyPoints.length > 0) {
+    content.push({
+      type: 'bulletList',
+      content: res.keyPoints.map((kp) => ({
+        type: 'listItem',
+        content: [{ type: 'paragraph', content: [...textNodes(kp.point), { type: 'text', text: ' ' }, chip(kp.page)] }],
+      })),
+    })
+  }
+  for (const term of res.terms ?? []) {
+    content.push({
+      type: 'definition',
+      content: [{ type: 'text', text: `${term.term}: ${term.definition} ` }, chip(term.page)],
+    })
+  }
+  return { type: 'aiSummary', attrs: { docId, pageFrom: from, pageTo: to, edited: false }, content }
 }

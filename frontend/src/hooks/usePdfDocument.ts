@@ -1,3 +1,4 @@
+import type { PDFDocumentProxy } from 'pdfjs-dist'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { fingerprintFile, getLastOpenedDocument, updateDocument, upsertDocument } from '../lib/documents'
 import { useAppStore } from '../store/useAppStore'
@@ -8,6 +9,8 @@ export function usePdfDocument() {
   // Page to show once react-pdf reports the page count (we can't clamp before that).
   const pendingPage = useRef(1)
   const userOpened = useRef(false)
+  // The loaded pdf.js document, for reading page text (e.g. to summarise).
+  const pdfRef = useRef<PDFDocumentProxy | null>(null)
   const currentDoc = useAppStore((s) => s.currentDoc)
   const currentPage = useAppStore((s) => s.currentPage)
   const pageCount = useAppStore((s) => s.pageCount)
@@ -17,6 +20,7 @@ export function usePdfDocument() {
     store.setPageCount(0) // pauses lastPage saving until the new file has loaded
     store.setCurrentDoc(fingerprint)
     pendingPage.current = page
+    pdfRef.current = null
     setFile(blob)
   }, [])
 
@@ -49,7 +53,9 @@ export function usePdfDocument() {
     }
   }, [show])
 
-  const handleLoaded = ({ numPages }: { numPages: number }) => {
+  const handleLoaded = (pdf: PDFDocumentProxy) => {
+    const { numPages } = pdf
+    pdfRef.current = pdf
     const store = useAppStore.getState()
     store.setPageCount(numPages)
     store.setCurrentPage(Math.min(Math.max(pendingPage.current, 1), numPages))
@@ -62,5 +68,7 @@ export function usePdfDocument() {
     return () => clearTimeout(timer)
   }, [currentDoc, currentPage, pageCount])
 
-  return { file, openFile, handleLoaded }
+  const getPdf = () => pdfRef.current
+
+  return { file, openFile, handleLoaded, getPdf }
 }

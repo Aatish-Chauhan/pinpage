@@ -6,12 +6,13 @@ type Props = {
   onZoomIn: () => void
   onZoomOut: () => void
   onFileChosen: (file: File) => void
+  onSummarise: () => void
 }
 
 const buttonClass =
   'rounded-md border border-line bg-raised px-3 py-2 text-sm text-ink hover:text-accent disabled:opacity-40'
 
-export function PdfToolbar({ zoom, onZoomIn, onZoomOut, onFileChosen }: Props) {
+export function PdfToolbar({ zoom, onZoomIn, onZoomOut, onFileChosen, onSummarise }: Props) {
   const currentPage = useAppStore((s) => s.currentPage)
   const pageCount = useAppStore((s) => s.pageCount)
   const jumpToPage = useAppStore((s) => s.jumpToPage)
@@ -62,6 +63,9 @@ export function PdfToolbar({ zoom, onZoomIn, onZoomOut, onFileChosen }: Props) {
       </button>
 
       <div className="ml-auto flex items-center gap-2">
+        <button className={buttonClass} disabled={!hasDoc} onClick={onSummarise}>
+          Summarise
+        </button>
         <button className={buttonClass} disabled={!hasDoc} onClick={onZoomOut} aria-label="Zoom out">
           −
         </button>
