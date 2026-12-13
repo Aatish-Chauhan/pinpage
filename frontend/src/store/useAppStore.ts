@@ -1,4 +1,6 @@
 import type { JSONContent } from '@tiptap/react'
+import type { PDFDocumentProxy } from 'pdfjs-dist'
+import type { QuizQuestion } from '../api/types'
 import { create } from 'zustand'
 import { createTimerSlice, type TimerSlice } from './timerSlice'
 
@@ -14,7 +16,16 @@ type DocState = {
   notesInsertQueue: JSONContent[]
   insertIntoNotes: (node: JSONContent) => void
   takeNotesInserts: () => JSONContent[]
+  // The loaded pdf.js document, so either pane can read page text (Summarise, Quiz).
+  pdfDoc: PDFDocumentProxy | null
+  setPdfDoc: (pdf: PDFDocumentProxy | null) => void
+  // An open quiz; the overlay in App shows it. Nothing from it is saved.
+  quizSession: QuizSession | null
+  startQuiz: (questions: QuizQuestion[], docId: string) => void
+  closeQuiz: () => void
 }
+
+export type QuizSession = { id: number; docId: string; questions: QuizQuestion[] }
 
 type AppState = DocState & TimerSlice
 
@@ -37,6 +48,11 @@ export const useAppStore = create<AppState>()((set, get, api) => ({
     set({ notesInsertQueue: [] })
     return nodes
   },
+  pdfDoc: null,
+  setPdfDoc: (pdf) => set({ pdfDoc: pdf }),
+  quizSession: null,
+  startQuiz: (questions, docId) => set({ quizSession: { id: Date.now(), docId, questions } }),
+  closeQuiz: () => set({ quizSession: null }),
   // Timer state lives in the same store so it survives route changes.
   ...createTimerSlice(set, get, api),
 }))

@@ -20,7 +20,7 @@ const MAX_ZOOM = 3
 const ZOOM_STEP = 0.25
 
 export function PdfPane() {
-  const { file, openFile, handleLoaded, getPdf } = usePdfDocument()
+  const { file, openFile, handleLoaded } = usePdfDocument()
   const [summariseOpen, setSummariseOpen] = useState(false)
   // 1 = fit pane width. Page width = pane width × zoom, so it re-fits on resize.
   const [zoom, setZoom] = useState(1)
@@ -45,7 +45,7 @@ export function PdfPane() {
       {summariseOpen && (
         // zero-height anchor so the dialog floats over the page instead of pushing it down
         <div className="relative">
-          <SummariseDialog getPdf={getPdf} onClose={() => setSummariseOpen(false)} />
+          <SummariseDialog onClose={() => setSummariseOpen(false)} />
         </div>
       )}
       {/* stable gutter: the scrollbar appearing must not change the measured width */}

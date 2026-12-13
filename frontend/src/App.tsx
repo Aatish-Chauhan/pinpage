@@ -1,5 +1,6 @@
 import { Route, Routes } from 'react-router-dom'
 import { TopBar } from './components/TopBar'
+import { QuizOverlay } from './components/quiz/QuizOverlay'
 import { BreakOverlay } from './components/timer/BreakOverlay'
 import { useTimerTicker } from './hooks/useTimerTicker'
 import { Progress } from './pages/Progress'
@@ -17,6 +18,7 @@ export function App() {
           <Route path="/progress" element={<Progress />} />
         </Routes>
       </main>
+      <QuizOverlay />
       <BreakOverlay />
     </div>
   )

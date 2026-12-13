@@ -11,7 +11,7 @@ const BLOCK_STYLES: { value: Exclude<BlockStyle, 'definition'>; label: string }[
 ]
 
 // Word-style formatting bar for the notes editor, kept to one row.
-export function NotesToolbar({ editor }: { editor: Editor }) {
+export function NotesToolbar({ editor, onQuiz }: { editor: Editor; onQuiz: () => void }) {
   // The editor doesn't re-render React on every change, so subscribe to just what the bar shows.
   const state = useEditorState({
     editor,
@@ -100,6 +100,11 @@ export function NotesToolbar({ editor }: { editor: Editor }) {
 
       <ToolbarButton title="Clear formatting" disabled={off} onClick={() => chain().unsetAllMarks().clearNodes().run()}>
         <span className="line-through decoration-accent">T</span>
+      </ToolbarButton>
+      <ToolbarDivider />
+
+      <ToolbarButton title="Quiz me on my notes or PDF pages" disabled={off} onClick={onQuiz}>
+        <span className="whitespace-nowrap">Quiz me</span>
       </ToolbarButton>
     </div>
   )

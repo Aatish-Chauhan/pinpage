@@ -21,7 +21,8 @@ export type SummariseResponse = {
 }
 
 export type QuizItem = {
-  type: 'definition' | 'highlight' | 'quote'
+  // "note" is a proposed addition to API.md (plain note text), not agreed yet.
+  type: 'definition' | 'highlight' | 'quote' | 'note'
   text: string
   page: number | null
 }
