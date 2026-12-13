@@ -1,7 +1,7 @@
 import type { NodeType, Schema } from '@tiptap/pm/model'
 import { isNodeEmpty, type Editor, type JSONContent } from '@tiptap/react'
 import { useEffect, useRef, useState } from 'react'
-import { loadNotes, saveNotes } from '../lib/notes'
+import { loadNotes, saveNotes, starterNotes } from '../lib/notes'
 
 const SAVE_DELAY_MS = 1000
 
@@ -125,10 +125,11 @@ export function useNotesSync(editor: Editor | null, fingerprint: string | null) 
     loadedFor.current = null
     editor.setEditable(false)
     loadNotes(fingerprint)
-      .then((stored) => {
+      .then(async (stored) => ({ stored, starter: stored ? null : await starterNotes(fingerprint) }))
+      .then(({ stored, starter }) => {
         if (cancelled) return
         // errorOnInvalidContent: throw instead of TipTap silently loading an empty document.
-        const content = stored ? sanitizeNotes(stored, editor.schema) : null
+        const content = stored ? sanitizeNotes(stored, editor.schema) : starter
         const expectEmpty = !content || isNodeEmpty(editor.schema.nodeFromJSON(content))
         editor.commands.setContent(content ?? '', { emitUpdate: false, errorOnInvalidContent: true })
         if (!expectEmpty && editor.isEmpty) throw new Error('Saved notes loaded as empty')

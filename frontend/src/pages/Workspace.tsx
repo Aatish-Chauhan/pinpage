@@ -35,7 +35,7 @@ export function Workspace() {
         <Panel id="pdf" minSize="20" collapsible className="bg-panel">
           <PdfPane />
         </Panel>
-        <Separator className="w-1 bg-line hover:bg-accent" />
+        <Separator className="w-px bg-line hover:bg-accent data-[separator=active]:bg-accent data-[separator=hover]:bg-accent" />
         <Panel id="notes" minSize="30" collapsible className="bg-bg">
           <NotesPane />
         </Panel>

@@ -22,14 +22,14 @@ export function PageChipButton({ docId, page }: { docId: string | null; page: nu
         type="button"
         onClick={() => (canJump ? jumpToPage(page) : setShowTip(true))}
         title={canJump ? `Go to page ${page}` : OTHER_DOC_MESSAGE}
-        className="rounded-md border border-line bg-raised px-2 font-sans text-sm text-accent hover:bg-panel"
+        className="rounded-md border border-accent/40 bg-accent/10 px-2 font-sans text-sm text-ink hover:bg-accent/20"
       >
         p.{page}
       </button>
       {showTip && (
         <span
           role="tooltip"
-          className="absolute bottom-full left-0 z-10 mb-2 w-max max-w-xs rounded-md border border-line bg-raised p-2 font-sans text-xs text-ink"
+          className="absolute bottom-full left-0 z-10 mb-2 w-max max-w-xs rounded-md border border-line bg-panel p-2 font-sans text-xs text-ink"
         >
           {OTHER_DOC_MESSAGE}
         </span>

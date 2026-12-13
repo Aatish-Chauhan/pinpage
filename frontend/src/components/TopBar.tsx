@@ -1,4 +1,5 @@
 import { NavLink } from 'react-router-dom'
+import { ThemeToggle } from './ThemeToggle'
 import { TimerChip } from './timer/TimerChip'
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
@@ -16,6 +17,9 @@ export function TopBar() {
           Progress
         </NavLink>
       </nav>
+      <div className="ml-auto">
+        <ThemeToggle />
+      </div>
     </header>
   )
 }

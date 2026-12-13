@@ -10,12 +10,17 @@
   --color-accent: var(--accent);
   --color-sage: var(--sage);
   --color-page: var(--page);
+  --color-paper: var(--paper);
   --font-sans: "Inter", system-ui, sans-serif;
   --font-serif: "Newsreader", Georgia, serif;
 }
 
 :root { --bg:#1B1A17; --panel:#22201D; --raised:#2B2925; --line:#38342E; --ink:#ECE6DA; --muted:#A79F92; --accent:#D9A55B; --sage:#9DBBA3; --page:#E9E3D6; }
-:root.light { --bg:#F3EEE4; --panel:#FAF7F0; --raised:#ECE6DA; --line:#DDD5C6; --ink:#29251F; --muted:#5F584E; --accent:#8A5D1A; --sage:#476E51; --page:#FFFDF8; }
+:root { --paper: var(--raised); } /* notes page */
+:root.light { --paper: var(--panel); } /* calmer than the white PDF page */
+:root { color-scheme: dark; } /* native controls + scrollbars follow the theme */
+:root.light { color-scheme: light; }
+:root.light { --bg:#ECE8E1; --panel:#F4F1EB; --raised:#E4DFD5; --line:#D6CFC3; --ink:#29251F; --muted:#6A6257; --accent:#8A5D1A; --sage:#476E51; --page:#E4DFD5; }
 
 @layer base {
   body {
@@ -33,9 +38,9 @@
 /* Vertical rhythm: 3 between paragraphs, 4 around blocks, 6 above headings, 2 under them.
    :where() keeps the block rule weak so a heading after a block still gets its 6. */
 .notes-editor > * + * { @apply mt-3; }
-.notes-editor h1 { @apply mt-6 font-semibold; font-size: 1.667em; line-height: 1.25; } /* ≈30px at 100% */
-.notes-editor h2 { @apply mt-6 font-semibold; font-size: 1.333em; line-height: 1.3; } /* ≈24px */
-.notes-editor h3 { @apply mt-6 font-semibold; font-size: 1.111em; line-height: 1.35; } /* ≈20px */
+.notes-editor h1 { @apply mt-6 font-semibold; font-size: 1.333em; line-height: 1.25; } /* ≈24px at 100%; below the page title */
+.notes-editor h2 { @apply mt-6 font-semibold text-sage; font-size: 1.222em; line-height: 1.3; } /* ≈22px */
+.notes-editor h3 { @apply mt-6 font-semibold text-sage; font-size: 1.111em; line-height: 1.35; } /* ≈20px */
 .notes-editor > :is(h1, h2, h3) + * { @apply mt-2; }
 .notes-editor > :where(ul, ol, blockquote, [data-type="definition"], .node-quote, .node-aiSummary, .node-snip),
 .notes-editor > :where(ul, ol, blockquote, [data-type="definition"], .node-quote, .node-aiSummary, .node-snip) + * { @apply mt-4; }
@@ -45,7 +50,9 @@
 .notes-editor li + li,
 .notes-editor li > :is(ul, ol) { @apply mt-2; }
 /* Placeholder extension marks the empty first paragraph and puts the text in data-placeholder. */
-.notes-editor p.is-editor-empty:first-child::before {
+.notes-editor p.is-editor-empty:first-child::before,
+/* also in a fresh note: the starter title, then one empty line */
+.notes-editor > h1:first-child + p.is-empty:last-child::before {
   content: attr(data-placeholder);
   float: left;
   height: 0;
@@ -53,9 +60,9 @@
   @apply text-muted;
 }
 .notes-editor blockquote { @apply border-l-2 border-line pl-4 text-muted; }
-.notes-editor code { @apply rounded-md bg-raised px-2; }
+.notes-editor code { @apply rounded-md bg-panel px-2; } /* the page itself is bg-raised */
 .notes-editor mark {
-  background: color-mix(in oklab, var(--accent) 35%, transparent);
+  background: color-mix(in oklab, var(--accent) 45%, transparent); /* ink on it ≥ 4.5:1 in both themes */
   color: inherit;
   @apply rounded-md;
 }
@@ -76,3 +83,6 @@
 .notes-editor .node-snip img {
   user-select: none;
 }
+
+/* Light mode: take the glare off the white PDF page. Display only: Snip copies the canvas pixels, which a filter doesn't change. */
+:root.light .react-pdf__Page__canvas { filter: brightness(0.96) sepia(0.08); }

@@ -24,3 +24,17 @@ export async function saveNotes(fingerprint: string, content: JSONContent): Prom
     await db.notes.add({ documentId, content, updatedAt: Date.now() })
   }
 }
+
+// What a document's notes start as the first time (no notes row yet): the PDF's name as an
+// ordinary, editable H1 and an empty line to type in. It's only saved once the user edits.
+export async function starterNotes(fingerprint: string): Promise<JSONContent> {
+  const doc = await db.documents.where('fingerprint').equals(fingerprint).first()
+  const title = doc?.name.replace(/\.pdf$/i, '').trim()
+  return {
+    type: 'doc',
+    content: [
+      ...(title ? [{ type: 'heading', attrs: { level: 1 }, content: [{ type: 'text', text: title }] }] : []),
+      { type: 'paragraph' },
+    ],
+  }
+}

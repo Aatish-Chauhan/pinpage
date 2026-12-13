@@ -10,7 +10,6 @@ import { useAppStore } from '../../store/useAppStore'
 import { QuizDialog } from '../quiz/QuizDialog'
 import { AiSummary } from './AiSummary'
 import { Definition } from './Definition'
-import { NotesPageHeader } from './NotesPageHeader'
 import { NotesToolbar } from './NotesToolbar'
 import { PageChip } from './PageChip'
 import { Quote } from './Quote'
@@ -28,7 +27,8 @@ export function NotesPane() {
       Quote,
       AiSummary,
       Snip,
-      Placeholder.configure({ placeholder: 'Start typing, or select text in the PDF…' }),
+      // showOnlyCurrent off: the hint under a fresh note's title shows before you click there (CSS picks which empty line)
+      Placeholder.configure({ placeholder: 'Start typing, or select text in the PDF…', showOnlyCurrent: false }),
     ],
     editable: false, // enabled once the current document's notes have loaded
     editorProps: {
@@ -61,11 +61,10 @@ export function NotesPane() {
         {/* Up to 80ch of text (ch is measured in this serif, so it grows with zoom) + p-6 on both sides + the border.
             Everything inside sizes in em, so this one font-size is the notes zoom. */}
         <div
-          className="relative mx-auto flex min-h-full max-w-[calc(80ch+3rem+2px)] flex-col rounded-md border border-line bg-panel p-6 font-serif"
+          className="relative mx-auto flex min-h-full max-w-[calc(80ch+3rem+2px)] flex-col rounded-md border border-line bg-paper p-6 font-serif"
           style={{ fontSize: `${(18 * notesZoom.zoom) / 100}px` }}
         >
           <span className="absolute top-2 right-3 font-sans text-xs text-muted select-none">saved on this device</span>
-          <NotesPageHeader docId={currentDoc} />
           <EditorContent editor={editor} className="flex flex-1 flex-col" />
         </div>
       </div>

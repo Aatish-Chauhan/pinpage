@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { PdfSelection } from '../../hooks/usePdfSelection'
 import { buildNoteNode, type NoteKind } from '../../lib/noteNodes'
 import { useAppStore } from '../../store/useAppStore'
@@ -12,7 +12,7 @@ const ITEMS: { kind: NoteKind; label: string; key: string }[] = [
   { kind: 'quote', label: 'Quote', key: 'q' },
 ]
 
-const MENU_HEIGHT = 48 // room needed above the selection; otherwise the menu goes below it
+const EDGE = 8 // px kept clear of the pane's edges and of the selection
 
 type Props = { selection: PdfSelection; onClose: () => void }
 
@@ -45,17 +45,39 @@ export function SelectionMenu({ selection, onClose }: Props) {
     return () => document.removeEventListener('keydown', onKey)
   })
 
-  const below = selection.top < MENU_HEIGHT
+  // Centre on the selection, above it if there's room in the visible part of the pane, else below;
+  // then clamp inside the visible pane on both axes. selection.* are in the scroll container's
+  // content coordinates, so the visible area is scrollLeft/scrollTop + clientWidth/clientHeight.
+  // First render is hidden, just to measure the menu.
+  const menuRef = useRef<HTMLDivElement>(null)
+  const [pos, setPos] = useState<{ left: number; top: number } | null>(null)
+  useLayoutEffect(() => {
+    const menu = menuRef.current
+    const pane = menu?.offsetParent as HTMLElement | null
+    if (!menu || !pane) return
+    const w = menu.offsetWidth
+    const h = menu.offsetHeight
+    const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(v, max))
+    const viewTop = pane.scrollTop + EDGE
+    const viewBottom = pane.scrollTop + pane.clientHeight - h - EDGE
+    const above = selection.top - h - EDGE
+    const top = above >= viewTop ? above : selection.bottom + EDGE
+    setPos({
+      left: clamp(selection.x - w / 2, pane.scrollLeft + EDGE, pane.scrollLeft + pane.clientWidth - w - EDGE),
+      top: clamp(top, viewTop, viewBottom),
+    })
+  }, [selection.x, selection.top, selection.bottom])
+
   return (
     <div
+      ref={menuRef}
       role="menu"
       aria-label="Add selection to notes"
       // mousedown would otherwise clear the selection before the click lands
       onMouseDown={(e) => e.preventDefault()}
-      style={{ left: selection.x, top: below ? selection.bottom : selection.top }}
-      className={`absolute z-10 flex -translate-x-1/2 gap-2 rounded-md border border-line bg-raised p-2 ${
-        below ? 'mt-2' : '-mt-2 -translate-y-full'
-      }`}
+      style={pos ?? { left: EDGE, top: selection.bottom, visibility: 'hidden' }}
+      // max width + wrap: on a pane narrower than the menu it goes to two rows instead of overflowing
+      className="absolute z-10 flex max-w-[calc(100%-16px)] flex-wrap gap-2 rounded-md border border-line bg-raised p-2"
     >
       {ITEMS.map((item) => (
         <button

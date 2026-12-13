@@ -20,6 +20,7 @@ pdfjs.GlobalWorkerOptions.workerSrc = new URL(
 const MIN_ZOOM = 0.5
 const MAX_ZOOM = 3
 const ZOOM_STEP = 0.25
+const PAGE_MAT = 24 // the warm p-3 mat around the page, both sides (px)
 
 export function PdfPane() {
   const { file, openFile, handleLoaded } = usePdfDocument()
@@ -82,7 +83,7 @@ export function PdfPane() {
         </div>
       )}
       {/* stable gutter: the scrollbar appearing must not change the measured width */}
-      <div ref={ref} className="relative min-h-0 flex-1 overflow-auto p-4 [scrollbar-gutter:stable]">
+      <div ref={ref} className="relative min-h-0 flex-1 overflow-auto bg-bg p-4 [scrollbar-gutter:stable]">
         {file ? (
           <Document
             file={file}
@@ -90,10 +91,12 @@ export function PdfPane() {
             loading={<p className="text-muted">Loading PDF…</p>}
             error={<p className="text-muted">Couldn't open this PDF. Is it a valid file?</p>}
           >
-            {width > 0 && (
+            {width > PAGE_MAT && (
+              // mat is a wrapper, not padding on <Page>: the text layer is positioned from the page's corner
+              <div className="mx-auto w-fit rounded-md bg-page p-3">
               <Page
                 pageNumber={currentPage}
-                width={width}
+                width={width - PAGE_MAT}
                 scale={zoom}
                 renderTextLayer
                 renderAnnotationLayer={false}
@@ -102,6 +105,7 @@ export function PdfPane() {
               >
                 {snipMode && <SnipLayer onSnip={handleSnip} onCancel={cancelSnip} />}
               </Page>
+              </div>
             )}
           </Document>
         ) : (
