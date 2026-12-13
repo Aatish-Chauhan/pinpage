@@ -2,12 +2,15 @@ import Highlight from '@tiptap/extension-highlight'
 import { EditorContent, useEditor } from '@tiptap/react'
 import { useState } from 'react'
 import StarterKit from '@tiptap/starter-kit'
+import { Placeholder } from '@tiptap/extensions'
 import { useNotesInsert } from '../../hooks/useNotesInsert'
 import { useNotesSync } from '../../hooks/useNotesSync'
+import { useNotesZoom } from '../../hooks/useNotesZoom'
 import { useAppStore } from '../../store/useAppStore'
 import { QuizDialog } from '../quiz/QuizDialog'
 import { AiSummary } from './AiSummary'
 import { Definition } from './Definition'
+import { NotesPageHeader } from './NotesPageHeader'
 import { NotesToolbar } from './NotesToolbar'
 import { PageChip } from './PageChip'
 import { Quote } from './Quote'
@@ -17,7 +20,16 @@ export function NotesPane() {
   const currentDoc = useAppStore((s) => s.currentDoc)
   const [quizOpen, setQuizOpen] = useState(false)
   const editor = useEditor({
-    extensions: [StarterKit, Highlight, Definition, PageChip, Quote, AiSummary, Snip],
+    extensions: [
+      StarterKit,
+      Highlight,
+      Definition,
+      PageChip,
+      Quote,
+      AiSummary,
+      Snip,
+      Placeholder.configure({ placeholder: 'Start typing, or select text in the PDF…' }),
+    ],
     editable: false, // enabled once the current document's notes have loaded
     editorProps: {
       attributes: { class: 'notes-editor', 'aria-label': 'Notes' },
@@ -25,6 +37,7 @@ export function NotesPane() {
   })
   const ready = useNotesSync(editor, currentDoc)
   useNotesInsert(editor, ready, currentDoc)
+  const notesZoom = useNotesZoom()
 
   if (!currentDoc) {
     return (
@@ -36,15 +49,25 @@ export function NotesPane() {
 
   return (
     <div className="flex h-full flex-col">
-      <NotesToolbar editor={editor} onQuiz={() => setQuizOpen((open) => !open)} />
+      <NotesToolbar editor={editor} zoom={notesZoom} onQuiz={() => setQuizOpen((open) => !open)} />
       {quizOpen && (
         // zero-height anchor so the dialog floats over the notes (the toolbar clips overflow)
         <div className="relative">
           <QuizDialog editor={editor} onClose={() => setQuizOpen(false)} />
         </div>
       )}
-      <div className="min-h-0 flex-1 overflow-auto p-6">
-        <EditorContent editor={editor} className="mx-auto max-w-[65ch]" />
+      {/* only this area scrolls, so the toolbar above stays pinned */}
+      <div className="min-h-0 flex-1 overflow-auto p-3">
+        {/* Up to 80ch of text (ch is measured in this serif, so it grows with zoom) + p-6 on both sides + the border.
+            Everything inside sizes in em, so this one font-size is the notes zoom. */}
+        <div
+          className="relative mx-auto flex min-h-full max-w-[calc(80ch+3rem+2px)] flex-col rounded-md border border-line bg-panel p-6 font-serif"
+          style={{ fontSize: `${(18 * notesZoom.zoom) / 100}px` }}
+        >
+          <span className="absolute top-2 right-3 font-sans text-xs text-muted select-none">saved on this device</span>
+          <NotesPageHeader docId={currentDoc} />
+          <EditorContent editor={editor} className="flex flex-1 flex-col" />
+        </div>
       </div>
     </div>
   )

@@ -1,17 +1,28 @@
 import { useAppStore } from '../../store/useAppStore'
+import { BREAK_MS } from '../../store/timerSlice'
+import { formatTime } from './formatTime'
+import { ProgressRing } from './ProgressRing'
 
 const buttonClass =
-  'rounded-md border border-line bg-raised px-3 py-2 text-sm text-ink hover:text-accent disabled:opacity-40'
+  'h-8 rounded-md border border-line bg-raised px-3 text-sm text-ink hover:text-accent disabled:opacity-40'
+
+const PRESETS = [15, 25, 50] // minutes; 25 is the store's default
+
+const statusLabel = { idle: 'Ready', running: 'Focusing', paused: 'Paused', break: 'Break' } as const
 
 export function TimerPopover() {
   const status = useAppStore((s) => s.timerStatus)
   const subject = useAppStore((s) => s.subject)
   const focusMinutes = useAppStore((s) => s.focusMinutes)
+  const remainingMs = useAppStore((s) => s.remainingMs)
   const setSubject = useAppStore((s) => s.setSubject)
   const setFocusMinutes = useAppStore((s) => s.setFocusMinutes)
   const startTimer = useAppStore((s) => s.startTimer)
   const pauseTimer = useAppStore((s) => s.pauseTimer)
   const resetTimer = useAppStore((s) => s.resetTimer)
+
+  const idle = status === 'idle'
+  const total = status === 'break' ? BREAK_MS : focusMinutes * 60_000
 
   const commitMinutes = (input: HTMLInputElement) => {
     setFocusMinutes(Number(input.value))
@@ -19,40 +30,69 @@ export function TimerPopover() {
   }
 
   return (
-    <div className="absolute left-0 top-full z-40 mt-2 flex w-64 flex-col gap-3 rounded-md border border-line bg-panel p-4">
+    <div className="absolute top-full left-0 z-40 mt-2 flex w-72 flex-col gap-4 rounded-md border border-line bg-panel p-4">
+      <div className="flex justify-center">
+        <ProgressRing value={remainingMs / total} size={160} stroke={8}>
+          <div className="flex flex-col items-center">
+            <span className="text-4xl text-ink tabular-nums">{formatTime(remainingMs)}</span>
+            <span className="text-xs text-muted">{statusLabel[status]}</span>
+          </div>
+        </ProgressRing>
+      </div>
+
+      {/* presets only apply while idle (the store ignores length changes otherwise) */}
+      <div className="flex flex-col gap-2">
+        <div className="flex gap-2">
+          {PRESETS.map((minutes) => (
+            <button
+              key={minutes}
+              disabled={!idle}
+              onClick={() => setFocusMinutes(minutes)}
+              aria-pressed={focusMinutes === minutes}
+              className={`${buttonClass} flex-1 px-2 whitespace-nowrap ${focusMinutes === minutes ? 'border-accent text-accent' : ''}`}
+            >
+              {minutes} min
+            </button>
+          ))}
+        </div>
+        <label className="flex items-center gap-2 text-xs text-muted">
+          or custom
+          {/* key resets the uncontrolled input if the store value changes */}
+          <input
+            key={focusMinutes}
+            type="number"
+            min={1}
+            max={120}
+            defaultValue={focusMinutes}
+            disabled={!idle}
+            onBlur={(e) => commitMinutes(e.currentTarget)}
+            onKeyDown={(e) => e.key === 'Enter' && commitMinutes(e.currentTarget)}
+            aria-label="Focus length in minutes"
+            className="h-8 w-16 rounded-md border border-line bg-bg px-2 text-sm text-ink disabled:opacity-40"
+          />
+          min
+        </label>
+      </div>
+
       <label className="flex flex-col gap-2 text-sm text-muted">
         Subject
         <input
           value={subject}
           onChange={(e) => setSubject(e.target.value)}
           placeholder="e.g. Operating Systems"
-          className="rounded-md border border-line bg-bg px-3 py-2 text-ink"
+          className="h-8 rounded-md border border-line bg-bg px-3 text-ink"
         />
       </label>
-      <label className="flex flex-col gap-2 text-sm text-muted">
-        Focus length (minutes)
-        {/* key resets the uncontrolled input if the store value changes */}
-        <input
-          key={focusMinutes}
-          type="number"
-          min={1}
-          max={120}
-          defaultValue={focusMinutes}
-          disabled={status !== 'idle'}
-          onBlur={(e) => commitMinutes(e.currentTarget)}
-          onKeyDown={(e) => e.key === 'Enter' && commitMinutes(e.currentTarget)}
-          className="rounded-md border border-line bg-bg px-3 py-2 text-ink disabled:opacity-40"
-        />
-      </label>
+
       <div className="flex gap-2">
         {status === 'running' ? (
-          <button className={buttonClass} onClick={pauseTimer}>Pause</button>
+          <button className={`${buttonClass} flex-1`} onClick={pauseTimer}>Pause</button>
         ) : (
-          <button className={buttonClass} onClick={startTimer} disabled={status === 'break'}>
+          <button className={`${buttonClass} flex-1`} onClick={startTimer} disabled={status === 'break'}>
             {status === 'paused' ? 'Resume' : 'Start'}
           </button>
         )}
-        <button className={buttonClass} onClick={resetTimer} disabled={status === 'idle' || status === 'break'}>
+        <button className={`${buttonClass} flex-1`} onClick={resetTimer} disabled={idle || status === 'break'}>
           Reset
         </button>
       </div>

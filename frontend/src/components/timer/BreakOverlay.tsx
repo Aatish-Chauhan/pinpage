@@ -1,6 +1,8 @@
 import { markBreakTaken } from '../../lib/sessions'
 import { useAppStore } from '../../store/useAppStore'
+import { BREAK_MS } from '../../store/timerSlice'
 import { formatTime } from './formatTime'
+import { ProgressRing } from './ProgressRing'
 
 export function BreakOverlay() {
   const status = useAppStore((s) => s.timerStatus)
@@ -22,16 +24,20 @@ export function BreakOverlay() {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-bg/90 p-6">
       <div role="dialog" aria-modal="true" aria-labelledby="break-title"
-        className="flex max-w-md flex-col items-center gap-4 rounded-md border border-line bg-panel p-6 text-center">
+        className="flex w-full max-w-sm flex-col items-center gap-4 rounded-md border border-line bg-panel p-6 text-center">
         <p className="text-sm text-muted">Focus session done. Nice work!</p>
-        <h2 id="break-title" className="font-serif text-2xl text-ink">
+        <h2 id="break-title" className="font-serif text-2xl leading-snug text-ink">
           {unlocked ? 'Next timer unlocked 🎉' : 'Dance for 60 seconds to unlock the next timer'}
         </h2>
-        {!unlocked && <p className="text-4xl tabular-nums text-accent">{formatTime(remainingMs)}</p>}
+        {!unlocked && (
+          <ProgressRing value={remainingMs / BREAK_MS} size={160} stroke={8}>
+            <span className="text-4xl text-ink tabular-nums">{formatTime(remainingMs)}</span>
+          </ProgressRing>
+        )}
 
         {unlocked ? (
           <button onClick={() => finish(true)}
-            className="rounded-md border border-line bg-raised px-4 py-2 text-ink hover:text-accent">
+            className="h-8 rounded-md border border-line bg-raised px-4 text-sm text-ink hover:text-accent">
             Back to studying
           </button>
         ) : (

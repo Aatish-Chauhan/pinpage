@@ -1,4 +1,5 @@
 import { useEditorState, type Editor } from '@tiptap/react'
+import type { useNotesZoom } from '../../hooks/useNotesZoom'
 import { ToolbarButton, ToolbarDivider } from './ToolbarButton'
 
 type BlockStyle = 'paragraph' | 'h1' | 'h2' | 'h3' | 'definition'
@@ -11,7 +12,9 @@ const BLOCK_STYLES: { value: Exclude<BlockStyle, 'definition'>; label: string }[
 ]
 
 // Word-style formatting bar for the notes editor, kept to one row.
-export function NotesToolbar({ editor, onQuiz }: { editor: Editor; onQuiz: () => void }) {
+type Props = { editor: Editor; zoom: ReturnType<typeof useNotesZoom>; onQuiz: () => void }
+
+export function NotesToolbar({ editor, zoom, onQuiz }: Props) {
   // The editor doesn't re-render React on every change, so subscribe to just what the bar shows.
   const state = useEditorState({
     editor,
@@ -100,6 +103,11 @@ export function NotesToolbar({ editor, onQuiz }: { editor: Editor; onQuiz: () =>
       <ToolbarButton title="Clear formatting" disabled={off} onClick={() => chain().unsetAllMarks().clearNodes().run()}>
         <span className="line-through decoration-accent">T</span>
       </ToolbarButton>
+      <ToolbarDivider />
+
+      <ToolbarButton title="Smaller notes text" disabled={!zoom.canZoomOut} onClick={zoom.zoomOut}>−</ToolbarButton>
+      <span className="shrink-0 font-sans text-sm text-muted tabular-nums">{zoom.zoom}%</span>
+      <ToolbarButton title="Larger notes text" disabled={!zoom.canZoomIn} onClick={zoom.zoomIn}>+</ToolbarButton>
       </div>
 
       <div className="flex shrink-0 items-center gap-2">
