@@ -45,8 +45,8 @@ export function insertNote(editor: Editor, node: JSONContent, atCursor: boolean)
       if (n.type.name === 'pageChip') chipPos = pos
     })
     cursor = chipPos > 0 ? chipPos - 1 : end - 1 // after "term: ", before the space + chip
-  } else if (node.type === 'quote') {
-    // A quote can't hold the cursor; use the paragraph after it, adding one if needed.
+  } else if (node.type && editor.schema.nodes[node.type]?.isAtom) {
+    // An atom block (quote, snip) can't hold the cursor; use the paragraph after it, adding one if needed.
     const after = editor.state.doc.resolve(end).nodeAfter
     if (!after || !isEmptyParagraph(after)) editor.commands.insertContentAt(end, { type: 'paragraph' })
     cursor = end + 1

@@ -45,3 +45,17 @@
 .ai-summary-content :is(p, ul, ol, [data-type="definition"]) + :is(p, ul, ol, [data-type="definition"]) {
   @apply mt-3;
 }
+
+/* Clicked quote/snip blocks: thin amber outline instead of the browser's blue selection. */
+.notes-editor :is(.node-quote, .node-snip).ProseMirror-selectednode {
+  outline: 1px solid var(--accent);
+  outline-offset: 2px;
+  @apply rounded-md;
+}
+.notes-editor :is(.node-quote, .node-snip) ::selection,
+.notes-editor :is(.node-quote, .node-snip)::selection {
+  background: transparent;
+}
+.notes-editor .node-snip img {
+  user-select: none;
+}

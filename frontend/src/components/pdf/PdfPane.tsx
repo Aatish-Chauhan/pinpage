@@ -1,11 +1,13 @@
-import { useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { Document, Page, pdfjs } from 'react-pdf'
 import 'react-pdf/dist/Page/TextLayer.css'
 import { useElementWidth } from '../../hooks/useElementWidth'
 import { usePdfDocument } from '../../hooks/usePdfDocument'
 import { usePdfSelection } from '../../hooks/usePdfSelection'
+import { cropCanvas, saveSnip } from '../../lib/snips'
 import { useAppStore } from '../../store/useAppStore'
 import { SelectionMenu } from './SelectionMenu'
+import { SnipLayer, type SnipResult } from './SnipLayer'
 import { SummariseDialog } from './SummariseDialog'
 import { PdfToolbar } from './PdfToolbar'
 
@@ -27,6 +29,35 @@ export function PdfPane() {
   const { ref, width } = useElementWidth<HTMLDivElement>()
   const currentPage = useAppStore((s) => s.currentPage)
   const { selection, clearSelection } = usePdfSelection(ref, `${currentPage}:${zoom}:${width}`)
+  const [snipMode, setSnipMode] = useState(false)
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const cancelSnip = useCallback(() => setSnipMode(false), [])
+
+  const toggleSnip = () => {
+    clearSelection()
+    setSnipMode((on) => !on)
+  }
+
+  // Crop → save to Dexie → insert a snip node (id only) into the notes.
+  const handleSnip = async ({ region, pageWidth, pageHeight }: SnipResult) => {
+    setSnipMode(false) // one capture per click of Snip
+    const canvas = canvasRef.current
+    const { currentDoc: docId, currentPage: page, insertIntoNotes } = useAppStore.getState()
+    if (!canvas || !docId) return
+    try {
+      const blob = await cropCanvas(canvas, pageWidth, region)
+      const rect = {
+        x: region.x / pageWidth,
+        y: region.y / pageHeight,
+        w: region.w / pageWidth,
+        h: region.h / pageHeight,
+      }
+      const snipId = await saveSnip(docId, page, rect, blob)
+      insertIntoNotes({ type: 'snip', attrs: { snipId, docId, page } })
+    } catch (err) {
+      console.error('Snip failed', err)
+    }
+  }
 
   const handleFileChosen = (f: File) => {
     setZoom(1)
@@ -41,6 +72,8 @@ export function PdfPane() {
         onZoomOut={() => setZoom((z) => Math.max(z - ZOOM_STEP, MIN_ZOOM))}
         onFileChosen={handleFileChosen}
         onSummarise={() => setSummariseOpen((open) => !open)}
+        snipActive={snipMode}
+        onSnip={toggleSnip}
       />
       {summariseOpen && (
         // zero-height anchor so the dialog floats over the page instead of pushing it down
@@ -64,8 +97,11 @@ export function PdfPane() {
                 scale={zoom}
                 renderTextLayer
                 renderAnnotationLayer={false}
+                canvasRef={canvasRef}
                 className="mx-auto w-fit bg-page"
-              />
+              >
+                {snipMode && <SnipLayer onSnip={handleSnip} onCancel={cancelSnip} />}
+              </Page>
             )}
           </Document>
         ) : (
@@ -73,7 +109,7 @@ export function PdfPane() {
             Open a PDF to start reading.
           </div>
         )}
-        {selection && <SelectionMenu selection={selection} onClose={clearSelection} />}
+        {selection && !snipMode && <SelectionMenu selection={selection} onClose={clearSelection} />}
       </div>
     </div>
   )

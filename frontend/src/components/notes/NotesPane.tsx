@@ -11,12 +11,13 @@ import { Definition } from './Definition'
 import { NotesToolbar } from './NotesToolbar'
 import { PageChip } from './PageChip'
 import { Quote } from './Quote'
+import { Snip } from './Snip'
 
 export function NotesPane() {
   const currentDoc = useAppStore((s) => s.currentDoc)
   const [quizOpen, setQuizOpen] = useState(false)
   const editor = useEditor({
-    extensions: [StarterKit, Highlight, Definition, PageChip, Quote, AiSummary],
+    extensions: [StarterKit, Highlight, Definition, PageChip, Quote, AiSummary, Snip],
     editable: false, // enabled once the current document's notes have loaded
     editorProps: {
       attributes: { class: 'notes-editor', 'aria-label': 'Notes' },

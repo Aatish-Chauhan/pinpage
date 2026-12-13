@@ -7,12 +7,14 @@ type Props = {
   onZoomOut: () => void
   onFileChosen: (file: File) => void
   onSummarise: () => void
+  snipActive: boolean
+  onSnip: () => void
 }
 
 const buttonClass =
   'rounded-md border border-line bg-raised px-3 py-2 text-sm text-ink hover:text-accent disabled:opacity-40'
 
-export function PdfToolbar({ zoom, onZoomIn, onZoomOut, onFileChosen, onSummarise }: Props) {
+export function PdfToolbar({ zoom, onZoomIn, onZoomOut, onFileChosen, onSummarise, snipActive, onSnip }: Props) {
   const currentPage = useAppStore((s) => s.currentPage)
   const pageCount = useAppStore((s) => s.pageCount)
   const jumpToPage = useAppStore((s) => s.jumpToPage)
@@ -63,6 +65,15 @@ export function PdfToolbar({ zoom, onZoomIn, onZoomOut, onFileChosen, onSummaris
       </button>
 
       <div className="ml-auto flex items-center gap-2">
+        <button
+          className={`${buttonClass} ${snipActive ? 'border-accent text-accent' : ''}`}
+          disabled={!hasDoc}
+          onClick={onSnip}
+          aria-pressed={snipActive}
+          title={snipActive ? 'Cancel snip (Esc)' : 'Snip: drag a box on the page to copy it into your notes'}
+        >
+          Snip
+        </button>
         <button className={buttonClass} disabled={!hasDoc} onClick={onSummarise}>
           Summarise
         </button>
