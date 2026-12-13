@@ -47,6 +47,12 @@
 .notes-editor > :first-child { @apply mt-0; }
 .notes-editor ul { @apply list-disc pl-6; }
 .notes-editor ol { @apply list-decimal pl-6; }
+/* After a page chip at the end of a line, ProseMirror adds a helper <br> that Chrome draws as an
+   empty line. Hide it only there: empty paragraphs and code blocks still need theirs. */
+.notes-editor .node-pageChip + img.ProseMirror-separator + br.ProseMirror-trailingBreak,
+.notes-editor .node-pageChip + br.ProseMirror-trailingBreak {
+  display: none;
+}
 .notes-editor li + li,
 .notes-editor li > :is(ul, ol) { @apply mt-2; }
 /* Placeholder extension marks the empty first paragraph and puts the text in data-placeholder. */
