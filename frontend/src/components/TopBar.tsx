@@ -2,11 +2,11 @@ import { NavLink } from 'react-router-dom'
 import { TimerChip } from './timer/TimerChip'
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
-  `rounded-md px-3 py-2 text-sm ${isActive ? 'bg-raised text-ink' : 'text-muted hover:text-ink'}`
+  `flex h-8 items-center rounded-md px-3 text-sm ${isActive ? 'bg-raised text-ink' : 'text-muted hover:text-ink'}`
 
 export function TopBar() {
   return (
-    <header className="flex items-center gap-4 border-b border-line bg-panel px-4 py-2">
+    <header className="flex h-11 shrink-0 items-center gap-4 border-b border-line bg-panel px-3">
       <TimerChip />
       <nav className="flex gap-2">
         <NavLink to="/" end className={linkClass}>

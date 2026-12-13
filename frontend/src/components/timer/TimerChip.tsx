@@ -39,7 +39,7 @@ export function TimerChip() {
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-label="Focus timer"
-        className={`rounded-md border border-line bg-raised px-3 py-2 text-sm tabular-nums ${statusColour[status]}`}
+        className={`h-8 rounded-md border border-line bg-raised px-3 text-sm tabular-nums ${statusColour[status]}`}
       >
         {status === 'break' ? 'Break' : formatTime(remainingMs)}
         {status === 'paused' && ' · paused'}

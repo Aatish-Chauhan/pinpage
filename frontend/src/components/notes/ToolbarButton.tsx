@@ -17,7 +17,7 @@ export function ToolbarButton({ title, active = false, disabled = false, onClick
       aria-pressed={active}
       disabled={disabled}
       onClick={onClick}
-      className={`min-w-8 rounded-md px-2 py-2 text-sm leading-none disabled:opacity-40 ${
+      className={`h-8 min-w-8 shrink-0 whitespace-nowrap rounded-md px-2 text-sm leading-none disabled:opacity-40 ${
         active ? 'bg-raised text-accent' : 'text-ink hover:bg-raised'
       }`}
     >
@@ -27,5 +27,5 @@ export function ToolbarButton({ title, active = false, disabled = false, onClick
 }
 
 export function ToolbarDivider() {
-  return <span aria-hidden className="mx-2 h-6 w-px bg-line" />
+  return <span aria-hidden className="mx-2 h-6 w-px shrink-0 bg-line" />
 }

@@ -54,8 +54,10 @@ export function NotesToolbar({ editor, onQuiz }: { editor: Editor; onQuiz: () =>
       onMouseDown={(e) => {
         if (!(e.target instanceof HTMLSelectElement)) e.preventDefault()
       }}
-      className="flex flex-nowrap items-center gap-2 overflow-x-auto border-b border-line bg-panel px-3 py-2"
+      className="flex h-11 shrink-0 items-center gap-2 border-b border-line bg-panel px-3"
     >
+      {/* secondary tools scroll (scrollbar hidden) so the pinned group on the right is always visible */}
+      <div className="flex min-w-0 flex-1 flex-nowrap items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       <ToolbarButton title="Undo (Ctrl+Z)" disabled={off || !state.canUndo} onClick={() => chain().undo().run()}>↶</ToolbarButton>
       <ToolbarButton title="Redo (Ctrl+Shift+Z)" disabled={off || !state.canRedo} onClick={() => chain().redo().run()}>↷</ToolbarButton>
       <ToolbarDivider />
@@ -66,7 +68,7 @@ export function NotesToolbar({ editor, onQuiz }: { editor: Editor; onQuiz: () =>
         value={state.block}
         disabled={off}
         onChange={(e) => setBlock(e.target.value as BlockStyle)}
-        className="rounded-md border border-line bg-bg px-2 py-2 text-sm text-ink disabled:opacity-40"
+        className="h-8 shrink-0 rounded-md border border-line bg-bg px-2 text-sm text-ink disabled:opacity-40"
       >
         {BLOCK_STYLES.map((s) => (
           <option key={s.value} value={s.value}>{s.label}</option>
@@ -93,19 +95,24 @@ export function NotesToolbar({ editor, onQuiz }: { editor: Editor; onQuiz: () =>
       <ToolbarButton title="Bulleted list (Ctrl+Shift+8)" active={state.bulletList} disabled={off} onClick={() => chain().toggleBulletList().run()}>•≡</ToolbarButton>
       <ToolbarButton title="Numbered list (Ctrl+Shift+7)" active={state.orderedList} disabled={off} onClick={() => chain().toggleOrderedList().run()}>1≡</ToolbarButton>
       <ToolbarButton title="Quote block (Ctrl+Shift+B, or > )" active={state.blockquote} disabled={off} onClick={() => chain().toggleBlockquote().run()}>❝</ToolbarButton>
-      <ToolbarButton title="Definition (or < at line start)" active={state.block === 'definition'} disabled={off} onClick={() => chain().toggleNode('definition', 'paragraph').run()}>
-        <span className="whitespace-nowrap">Define</span>
-      </ToolbarButton>
       <ToolbarDivider />
 
       <ToolbarButton title="Clear formatting" disabled={off} onClick={() => chain().unsetAllMarks().clearNodes().run()}>
         <span className="line-through decoration-accent">T</span>
       </ToolbarButton>
-      <ToolbarDivider />
+      </div>
 
-      <ToolbarButton title="Quiz me on my notes or PDF pages" disabled={off} onClick={onQuiz}>
-        <span className="whitespace-nowrap">Quiz me</span>
-      </ToolbarButton>
+      <div className="flex shrink-0 items-center gap-2">
+        <ToolbarDivider />
+        <ToolbarButton title="Definition (or < at line start)" active={state.block === 'definition'} disabled={off} onClick={() => chain().toggleNode('definition', 'paragraph').run()}>
+          <span className="whitespace-nowrap">Define</span>
+        </ToolbarButton>
+        <ToolbarDivider />
+
+        <ToolbarButton title="Quiz me on my notes or PDF pages" disabled={off} onClick={onQuiz}>
+          <span className="whitespace-nowrap">Quiz me</span>
+        </ToolbarButton>
+      </div>
     </div>
   )
 }

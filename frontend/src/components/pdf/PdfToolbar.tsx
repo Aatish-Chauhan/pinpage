@@ -12,7 +12,7 @@ type Props = {
 }
 
 const buttonClass =
-  'rounded-md border border-line bg-raised px-3 py-2 text-sm text-ink hover:text-accent disabled:opacity-40'
+  'flex h-8 shrink-0 items-center whitespace-nowrap rounded-md border border-line bg-raised px-2 text-sm text-ink hover:text-accent disabled:opacity-40'
 
 export function PdfToolbar({ zoom, onZoomIn, onZoomOut, onFileChosen, onSummarise, snipActive, onSnip }: Props) {
   const currentPage = useAppStore((s) => s.currentPage)
@@ -37,16 +37,18 @@ export function PdfToolbar({ zoom, onZoomIn, onZoomOut, onFileChosen, onSummaris
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-2 border-b border-line bg-panel p-2">
-      <label className={`${buttonClass} cursor-pointer`}>
-        Open PDF
+    <div className="flex h-11 shrink-0 items-center gap-2 border-b border-line bg-panel px-2">
+      {/* navigation scrolls (scrollbar hidden) so Snip/Summarise on the right are always visible */}
+      <div className="flex min-w-0 flex-1 flex-nowrap items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <label className={`${buttonClass} cursor-pointer`} title="Open PDF">
+        Open
         <input type="file" accept=".pdf,application/pdf" className="hidden" onChange={handleFile} />
       </label>
 
-      <button className={buttonClass} disabled={!hasDoc || currentPage <= 1} onClick={() => jumpToPage(currentPage - 1)}>
-        ‹ Prev
+      <button className={buttonClass} disabled={!hasDoc || currentPage <= 1} onClick={() => jumpToPage(currentPage - 1)} title="Previous page" aria-label="Previous page">
+        ‹
       </button>
-      <div className="flex items-center gap-2 text-sm text-muted">
+      <div className="flex shrink-0 items-center gap-2 whitespace-nowrap text-sm text-muted">
         {/* key resets the uncontrolled input whenever the page changes elsewhere */}
         <input
           key={currentPage}
@@ -56,15 +58,16 @@ export function PdfToolbar({ zoom, onZoomIn, onZoomOut, onFileChosen, onSummaris
           onBlur={(e) => commitPage(e.currentTarget)}
           inputMode="numeric"
           aria-label="Page number"
-          className="w-12 rounded-md border border-line bg-bg px-2 py-2 text-center text-ink"
+          className="h-8 w-12 rounded-md border border-line bg-bg px-2 text-center text-ink"
         />
         <span>/ {pageCount || '–'}</span>
       </div>
-      <button className={buttonClass} disabled={!hasDoc || currentPage >= pageCount} onClick={() => jumpToPage(currentPage + 1)}>
-        Next ›
+      <button className={buttonClass} disabled={!hasDoc || currentPage >= pageCount} onClick={() => jumpToPage(currentPage + 1)} title="Next page" aria-label="Next page">
+        ›
       </button>
+      </div>
 
-      <div className="ml-auto flex items-center gap-2">
+      <div className="flex shrink-0 items-center gap-2">
         <button
           className={`${buttonClass} ${snipActive ? 'border-accent text-accent' : ''}`}
           disabled={!hasDoc}
@@ -77,13 +80,15 @@ export function PdfToolbar({ zoom, onZoomIn, onZoomOut, onFileChosen, onSummaris
         <button className={buttonClass} disabled={!hasDoc} onClick={onSummarise}>
           Summarise
         </button>
-        <button className={buttonClass} disabled={!hasDoc} onClick={onZoomOut} aria-label="Zoom out">
-          −
-        </button>
-        <span className="w-12 text-center text-sm text-muted">{Math.round(zoom * 100)}%</span>
-        <button className={buttonClass} disabled={!hasDoc} onClick={onZoomIn} aria-label="Zoom in">
-          +
-        </button>
+        <div className="flex shrink-0 items-center">
+          <button className={buttonClass} disabled={!hasDoc} onClick={onZoomOut} title="Zoom out" aria-label="Zoom out">
+            −
+          </button>
+          <span className="px-2 text-sm tabular-nums text-muted">{Math.round(zoom * 100)}%</span>
+          <button className={buttonClass} disabled={!hasDoc} onClick={onZoomIn} title="Zoom in" aria-label="Zoom in">
+            +
+          </button>
+        </div>
       </div>
     </div>
   )
