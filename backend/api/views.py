@@ -3,6 +3,8 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
 
 import json
+from .llm import ask_json, LLMError
+from .prompts import build_summarise_prompt
 
 MAX_CHARS = 120000
 MAX_PAGES = 40
@@ -63,6 +65,50 @@ def check_notes_input(data):
             return error("One of your notes has an invalid page number.", "BAD_REQUEST", 400)
     return None
 
+def clean_summary(data, page_from, page_to):
+    if not isinstance(data, dict):
+        return None
+    summary = data.get("summary")
+    if not isinstance(summary, str) or not summary.strip():
+        return None
+
+    key_points = []
+    raw_points = data.get("keyPoints")
+    if isinstance(raw_points, list):
+        for item in raw_points:
+            if (
+                isinstance(item, dict)
+                and isinstance(item.get("point"), str)
+                and is_int(item.get("page"))
+                and page_from <= item["page"] <= page_to
+            ):
+                key_points.append({"point": item["point"].strip(), "page": item["page"]})
+    if not key_points:
+        return None
+
+    terms = []
+    raw_terms = data.get("terms")
+    if isinstance(raw_terms, list):
+        for item in raw_terms:
+            if (
+                isinstance(item, dict)
+                and isinstance(item.get("term"), str)
+                and isinstance(item.get("definition"), str)
+                and is_int(item.get("page"))
+                and page_from <= item["page"] <= page_to
+            ):
+                terms.append({
+                    "term": item["term"].strip(),
+                    "definition": item["definition"].strip(),
+                    "page": item["page"],
+                })
+
+    return {
+        "summary": summary.strip(),
+        "keyPoints": key_points[:10],
+        "terms": terms[:8],
+    }
+
 @csrf_exempt
 @require_GET
 def health(request):
@@ -80,13 +126,20 @@ def summarise(request):
     if problem:
         return problem
 
-    return JsonResponse({
-        "summary": "Process scheduling decides which ready process gets the CPU next. The chapter compares FCFS, SJF, priority and round robin scheduling.",
-        "keyPoints": [
-            {"point": "FCFS is simple but can cause the convoy effect.", "page": 42},
-            {"point": "Round robin uses a fixed time quantum; too small a quantum increases context-switch overhead.", "page": 47},
-        ],
-    })
+    subject = data.get("subject")
+    if not isinstance(subject, str):
+        subject = ""
+
+    prompt = build_summarise_prompt(data["text"], data["pageFrom"], data["pageTo"], subject.strip())
+    try:
+        answer = ask_json(prompt)
+    except LLMError as e:
+        return error(e.message, e.code, e.status)
+
+    result = clean_summary(answer, data["pageFrom"], data["pageTo"])
+    if result is None:
+        return error("The AI gave an answer we could not use. Please try again.", "LLM_FAILED", 502)
+    return JsonResponse(result)
 
 @csrf_exempt
 @require_POST
