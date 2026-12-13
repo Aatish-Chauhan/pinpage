@@ -1,6 +1,7 @@
 import { create } from 'zustand'
+import { createTimerSlice, type TimerSlice } from './timerSlice'
 
-type AppState = {
+type DocState = {
   currentDoc: string | null // SHA-256 fingerprint of the open PDF
   currentPage: number
   pageCount: number
@@ -10,7 +11,9 @@ type AppState = {
   jumpToPage: (n: number) => void
 }
 
-export const useAppStore = create<AppState>()((set, get) => ({
+type AppState = DocState & TimerSlice
+
+export const useAppStore = create<AppState>()((set, get, api) => ({
   currentDoc: null,
   currentPage: 1,
   pageCount: 0,
@@ -22,4 +25,6 @@ export const useAppStore = create<AppState>()((set, get) => ({
     if (pageCount < 1) return
     set({ currentPage: Math.min(Math.max(Math.round(n), 1), pageCount) })
   },
+  // Timer state lives in the same store so it survives route changes.
+  ...createTimerSlice(set, get, api),
 }))

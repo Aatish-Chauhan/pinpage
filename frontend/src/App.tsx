@@ -1,9 +1,13 @@
 import { Route, Routes } from 'react-router-dom'
 import { TopBar } from './components/TopBar'
+import { BreakOverlay } from './components/timer/BreakOverlay'
+import { useTimerTicker } from './hooks/useTimerTicker'
 import { Progress } from './pages/Progress'
 import { Workspace } from './pages/Workspace'
 
 export function App() {
+  useTimerTicker()
+
   return (
     <div className="flex h-screen flex-col">
       <TopBar />
@@ -13,6 +17,7 @@ export function App() {
           <Route path="/progress" element={<Progress />} />
         </Routes>
       </main>
+      <BreakOverlay />
     </div>
   )
 }
