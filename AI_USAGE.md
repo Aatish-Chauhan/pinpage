@@ -18,3 +18,17 @@
 
 ## Notes
 - AI answers can be wrong, so students should check important points in their own PDF. Page numbers in the answers help with this.
+
+## AI used while building (frontend)
+- Claude (Anthropic) was used as a coding helper for the React frontend: the PDF viewer, the notes editor and its custom blocks (quotes, snips, page links, AI summary), the API client, the quiz and timer screens, the Progress page, and layout and colour changes.
+- All code was run and tested by me (Aatish) in the browser, with type checks (`npm run build`) after every step, before pushing.
+
+## What I did myself (frontend)
+- Set up the Vite project and the main Git repo
+- Planned the features and wrote the API contract (`API.md`) with Manasa
+- Tested every feature, including how they work together with the real backend
+- Fixed errors and checked the final output
+
+## Notes (frontend)
+- This is a first version, so some layout or feature bugs may remain. I'm testing it and fixing anything I find.
+- Notes, PDFs and progress are saved only in the browser on your device. Only page text and note text are sent to the backend, for summaries and quizzes.
