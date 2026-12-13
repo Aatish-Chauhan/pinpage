@@ -3,7 +3,9 @@ import { Document, Page, pdfjs } from 'react-pdf'
 import 'react-pdf/dist/Page/TextLayer.css'
 import { useElementWidth } from '../../hooks/useElementWidth'
 import { usePdfDocument } from '../../hooks/usePdfDocument'
+import { usePdfSelection } from '../../hooks/usePdfSelection'
 import { useAppStore } from '../../store/useAppStore'
+import { AddToNotesButton } from './AddToNotesButton'
 import { PdfToolbar } from './PdfToolbar'
 
 // The README requires this in the same module that renders <Document>/<Page>.
@@ -22,6 +24,7 @@ export function PdfPane() {
   const [zoom, setZoom] = useState(1)
   const { ref, width } = useElementWidth<HTMLDivElement>()
   const currentPage = useAppStore((s) => s.currentPage)
+  const { selection, clearSelection } = usePdfSelection(ref)
 
   const handleFileChosen = (f: File) => {
     setZoom(1)
@@ -37,7 +40,7 @@ export function PdfPane() {
         onFileChosen={handleFileChosen}
       />
       {/* stable gutter: the scrollbar appearing must not change the measured width */}
-      <div ref={ref} className="min-h-0 flex-1 overflow-auto p-4 [scrollbar-gutter:stable]">
+      <div ref={ref} className="relative min-h-0 flex-1 overflow-auto p-4 [scrollbar-gutter:stable]">
         {file ? (
           <Document
             file={file}
@@ -60,6 +63,9 @@ export function PdfPane() {
           <div className="flex h-full items-center justify-center text-muted">
             Open a PDF to start reading.
           </div>
+        )}
+        {selection && selection.page === currentPage && (
+          <AddToNotesButton selection={selection} onDone={clearSelection} />
         )}
       </div>
     </div>

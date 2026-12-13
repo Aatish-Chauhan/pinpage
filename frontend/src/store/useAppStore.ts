@@ -1,3 +1,4 @@
+import type { JSONContent } from '@tiptap/react'
 import { create } from 'zustand'
 import { createTimerSlice, type TimerSlice } from './timerSlice'
 
@@ -9,6 +10,10 @@ type DocState = {
   setPageCount: (n: number) => void
   setCurrentDoc: (fingerprint: string | null) => void
   jumpToPage: (n: number) => void
+  // Bridge from anywhere (PDF pane, AI) to the notes editor, which appends these at the end.
+  notesInsertQueue: JSONContent[]
+  insertIntoNotes: (node: JSONContent) => void
+  takeNotesInserts: () => JSONContent[]
 }
 
 type AppState = DocState & TimerSlice
@@ -24,6 +29,13 @@ export const useAppStore = create<AppState>()((set, get, api) => ({
     const { pageCount } = get()
     if (pageCount < 1) return
     set({ currentPage: Math.min(Math.max(Math.round(n), 1), pageCount) })
+  },
+  notesInsertQueue: [],
+  insertIntoNotes: (node) => set((s) => ({ notesInsertQueue: [...s.notesInsertQueue, node] })),
+  takeNotesInserts: () => {
+    const nodes = get().notesInsertQueue
+    set({ notesInsertQueue: [] })
+    return nodes
   },
   // Timer state lives in the same store so it survives route changes.
   ...createTimerSlice(set, get, api),

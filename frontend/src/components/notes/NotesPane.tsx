@@ -1,20 +1,24 @@
 import Highlight from '@tiptap/extension-highlight'
 import { EditorContent, useEditor } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
+import { useNotesInsert } from '../../hooks/useNotesInsert'
 import { useNotesSync } from '../../hooks/useNotesSync'
 import { useAppStore } from '../../store/useAppStore'
 import { Definition } from './Definition'
+import { PageChip } from './PageChip'
+import { Quote } from './Quote'
 
 export function NotesPane() {
   const currentDoc = useAppStore((s) => s.currentDoc)
   const editor = useEditor({
-    extensions: [StarterKit, Highlight, Definition],
+    extensions: [StarterKit, Highlight, Definition, PageChip, Quote],
     editable: false, // enabled once the current document's notes have loaded
     editorProps: {
       attributes: { class: 'notes-editor', 'aria-label': 'Notes' },
     },
   })
-  useNotesSync(editor, currentDoc)
+  const ready = useNotesSync(editor, currentDoc)
+  useNotesInsert(editor, ready)
 
   if (!currentDoc) {
     return (
