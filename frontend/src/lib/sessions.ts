@@ -1,7 +1,7 @@
 import { db } from '../db'
 import type { FinishedFocus } from '../store/timerSlice'
 
-const DEFAULT_SUBJECT = 'General'
+export const DEFAULT_SUBJECT = 'General' // used when the timer has no subject
 
 // Subjects are free text for now; find or create the subjects row by name.
 async function subjectIdFor(name: string): Promise<number> {
