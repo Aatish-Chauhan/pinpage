@@ -4,7 +4,8 @@ from django.views.decorators.http import require_GET, require_POST
 
 import json
 from .llm import ask_json, LLMError
-from .prompts import build_summarise_prompt
+from .prompts import build_summarise_prompt, build_quiz_prompt_pdf, build_quiz_prompt_notes
+
 
 MAX_CHARS = 120000
 MAX_PAGES = 40
@@ -109,6 +110,38 @@ def clean_summary(data, page_from, page_to):
         "terms": terms[:8],
     }
 
+def clean_questions(data, count, page_from=None, page_to=None):
+    if not isinstance(data, dict):
+        return None
+    raw = data.get("questions")
+    if not isinstance(raw, list):
+        return None
+
+    questions = []
+    for item in raw:
+        if not isinstance(item, dict):
+            continue
+        question = item.get("question")
+        answer = item.get("answer")
+        if not isinstance(question, str) or not question.strip():
+            continue
+        if not isinstance(answer, str) or not answer.strip():
+            continue
+        page = item.get("page")
+        if not is_int(page) or page < 1:
+            page = None
+        elif page_from is not None and not (page_from <= page <= page_to):
+            page = None
+        questions.append({
+            "question": question.strip(),
+            "answer": answer.strip(),
+            "page": page,
+        })
+
+    if not questions:
+        return None
+    return questions[:count]
+
 @csrf_exempt
 @require_GET
 def health(request):
@@ -161,18 +194,21 @@ def quiz(request):
     problem = check_count(data)
     if problem:
         return problem
+    count = data.get("count", 5)
 
-    return JsonResponse({
-        "questions": [
-            {
-                "question": "What is a context switch?",
-                "answer": "Saving the state of one process and loading the state of another.",
-                "page": 44,
-            },
-            {
-                "question": "Is round robin preemptive or non-preemptive?",
-                "answer": "Preemptive.",
-                "page": 47,
-            },
-        ],
-    })
+    if source == "pdf":
+        page_from, page_to = data["pageFrom"], data["pageTo"]
+        prompt = build_quiz_prompt_pdf(data["text"], page_from, page_to, count)
+    else:
+        page_from, page_to = None, None
+        prompt = build_quiz_prompt_notes(data["items"], count)
+
+    try:
+        answer = ask_json(prompt)
+    except LLMError as e:
+        return error(e.message, e.code, e.status)
+
+    questions = clean_questions(answer, count, page_from, page_to)
+    if questions is None:
+        return error("The AI gave an answer we could not use. Please try again.", "LLM_FAILED", 502)
+    return JsonResponse({"questions": questions})

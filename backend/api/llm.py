@@ -36,6 +36,7 @@ def ask_json(prompt):
                 ),
             )
         except errors.APIError as e:
+            print("GEMINI ERROR:", e.code, e)
             if e.code == 429:
                 raise LLMError(
                     "The AI is busy right now. Please wait a minute and try again.",
@@ -48,6 +49,7 @@ def ask_json(prompt):
                 502,
             )
         except Exception as e:
+            print("GEMINI ERROR:", repr(e))
             if "timeout" in str(e).lower() or "timed out" in str(e).lower():
                 raise LLMError(
                     "The AI took too long. Please try again with fewer pages.",
@@ -63,6 +65,7 @@ def ask_json(prompt):
         try:
             return json.loads(response.text)
         except (ValueError, TypeError):
+            print("GEMINI BAD JSON:", response.text[:300])
             continue
 
     raise LLMError(
