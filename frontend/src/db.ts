@@ -1,3 +1,4 @@
+import type { JSONContent } from '@tiptap/react'
 import { Dexie, type EntityTable } from 'dexie'
 
 export type Subject = { id: number; name: string }
@@ -23,7 +24,7 @@ export type DocumentRow = {
 export type Note = {
   id: number
   documentId: number
-  content: unknown // TipTap JSON, typed in step 5
+  content: JSONContent // TipTap document JSON
   updatedAt: number
 }
 

@@ -1,4 +1,5 @@
 import { Group, Panel, Separator } from 'react-resizable-panels'
+import { NotesPane } from '../components/notes/NotesPane'
 import { PdfPane } from '../components/pdf/PdfPane'
 
 export function Workspace() {
@@ -9,9 +10,7 @@ export function Workspace() {
       </Panel>
       <Separator className="w-1 bg-line hover:bg-accent" />
       <Panel defaultSize="60" minSize="30" className="bg-bg">
-        <div className="flex h-full items-center justify-center font-serif text-lg text-muted">
-          Notes pane
-        </div>
+        <NotesPane />
       </Panel>
     </Group>
   )
