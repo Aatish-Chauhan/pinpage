@@ -5,7 +5,7 @@ import { useElementWidth } from '../../hooks/useElementWidth'
 import { usePdfDocument } from '../../hooks/usePdfDocument'
 import { usePdfSelection } from '../../hooks/usePdfSelection'
 import { useAppStore } from '../../store/useAppStore'
-import { AddToNotesButton } from './AddToNotesButton'
+import { SelectionMenu } from './SelectionMenu'
 import { PdfToolbar } from './PdfToolbar'
 
 // The README requires this in the same module that renders <Document>/<Page>.
@@ -24,7 +24,7 @@ export function PdfPane() {
   const [zoom, setZoom] = useState(1)
   const { ref, width } = useElementWidth<HTMLDivElement>()
   const currentPage = useAppStore((s) => s.currentPage)
-  const { selection, clearSelection } = usePdfSelection(ref)
+  const { selection, clearSelection } = usePdfSelection(ref, `${currentPage}:${zoom}:${width}`)
 
   const handleFileChosen = (f: File) => {
     setZoom(1)
@@ -64,9 +64,7 @@ export function PdfPane() {
             Open a PDF to start reading.
           </div>
         )}
-        {selection && selection.page === currentPage && (
-          <AddToNotesButton selection={selection} onDone={clearSelection} />
-        )}
+        {selection && <SelectionMenu selection={selection} onClose={clearSelection} />}
       </div>
     </div>
   )

@@ -1,28 +1,30 @@
-import type { Editor, JSONContent } from '@tiptap/react'
-import { useEffect } from 'react'
+import type { Editor } from '@tiptap/react'
+import { useEffect, useRef } from 'react'
+import { insertNote } from '../lib/insertNote'
 import { useAppStore } from '../store/useAppStore'
 
-// Appends nodes at the end of the notes, then an empty paragraph for the cursor.
-function appendAtEnd(editor: Editor, nodes: JSONContent[]) {
-  const { doc } = editor.state
-  const end = doc.content.size
-  const last = doc.lastChild
-  // Reuse a trailing empty paragraph instead of leaving a blank line above the new node.
-  const from = last && last.type.name === 'paragraph' && last.content.size === 0 ? end - last.nodeSize : end
-  editor
-    .chain()
-    .insertContentAt({ from, to: end }, [...nodes, { type: 'paragraph' }])
-    .focus('end')
-    .scrollIntoView()
-    .run()
-}
-
 // Consumes insertIntoNotes() requests once the current document's notes have loaded.
-export function useNotesInsert(editor: Editor | null, ready: boolean) {
+export function useNotesInsert(editor: Editor | null, ready: boolean, fingerprint: string | null) {
   const queue = useAppStore((s) => s.notesInsertQueue)
+  // Has the user put the cursor in these notes? Then insert there instead of at the end.
+  const cursorPlaced = useRef(false)
+
+  useEffect(() => {
+    if (!editor) return
+    cursorPlaced.current = false // new document: its cursor position means nothing yet
+    const onFocus = () => {
+      cursorPlaced.current = true
+    }
+    editor.on('focus', onFocus)
+    return () => {
+      editor.off('focus', onFocus)
+    }
+  }, [editor, fingerprint])
 
   useEffect(() => {
     if (!editor || !ready || queue.length === 0) return
-    appendAtEnd(editor, useAppStore.getState().takeNotesInserts())
+    const nodes = useAppStore.getState().takeNotesInserts()
+    // After the first insert the cursor sits after it, so later ones follow in order.
+    nodes.forEach((node, i) => insertNote(editor, node, cursorPlaced.current || i > 0))
   }, [editor, ready, queue])
 }
