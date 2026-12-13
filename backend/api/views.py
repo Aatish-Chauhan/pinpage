@@ -33,8 +33,10 @@ def check_pdf_input(data):
         return error("There is no text to work with. Please select pages that contain text.", "BAD_REQUEST", 400)
     if not is_int(page_from) or not is_int(page_to) or page_from < 1 or page_to < page_from:
         return error("The page range is not valid. Please check the page numbers.", "BAD_REQUEST", 400)
-    if page_to - page_from + 1 > MAX_PAGES or len(text) > MAX_CHARS:
-        return error("That is too much text at once. Please choose 40 pages or fewer.", "TEXT_TOO_LONG", 413)
+    if page_to - page_from + 1 > MAX_PAGES:
+        return error("You selected more than 40 pages. Please choose 40 pages or fewer.", "TEXT_TOO_LONG", 413)
+    if len(text) > MAX_CHARS:
+        return error("These pages have too much text for the AI at once. Please choose fewer pages.", "TEXT_TOO_LONG", 413)
     return None
 
 def check_count(data):
@@ -51,7 +53,7 @@ def check_notes_input(data):
     for item in items:
         if not isinstance(item, dict):
             return error("One of your notes could not be read.", "BAD_REQUEST", 400)
-        if item.get("type") not in ("definition", "highlight", "quote"):
+        if item.get("type") not in ("definition", "highlight", "quote", "note"):
             return error("One of your notes has an unknown type.", "BAD_REQUEST", 400)
         text = item.get("text")
         if not isinstance(text, str) or not text.strip():
