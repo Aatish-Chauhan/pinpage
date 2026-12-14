@@ -18,6 +18,21 @@ export async function addChapter(subjectId: number, name: string): Promise<void>
   if (clean) await db.chapters.add({ subjectId, name: clean, status: 'left' })
 }
 
+export async function deleteChapter(id: number): Promise<void> {
+  await db.chapters.delete(id)
+}
+
+// Only subjects without study sessions can go (sessions would lose their subject). Its chapters go too.
+export async function deleteSubject(id: number): Promise<void> {
+  await db.transaction('rw', db.subjects, db.chapters, db.sessions, async () => {
+    if ((await db.sessions.where('subjectId').equals(id).count()) > 0) {
+      throw new Error('Subject has study sessions')
+    }
+    await db.chapters.where('subjectId').equals(id).delete()
+    await db.subjects.delete(id)
+  })
+}
+
 // Click cycles left → in progress → done → left.
 export async function cycleChapterStatus(chapter: Chapter): Promise<void> {
   await db.chapters.update(chapter.id, { status: NEXT_STATUS[chapter.status] })

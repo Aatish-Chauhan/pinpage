@@ -52,7 +52,12 @@ export function Progress() {
               </div>
               <div className="grid gap-3 md:grid-cols-2 min-[1100px]:grid-cols-3">
                 {chapterSubjects.map((s) => (
-                  <SubjectChapters key={s.id} subject={s} chapters={chaptersOf(s.id)} />
+                  <SubjectChapters
+                    key={s.id}
+                    subject={s}
+                    chapters={chaptersOf(s.id)}
+                    hasSessions={sessions.some((x) => x.subjectId === s.id)}
+                  />
                 ))}
               </div>
             </section>
