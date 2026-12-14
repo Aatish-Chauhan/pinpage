@@ -19,13 +19,15 @@ type DocState = {
   // The loaded pdf.js document, so either pane can read page text (Summarise, Quiz).
   pdfDoc: PDFDocumentProxy | null
   setPdfDoc: (pdf: PDFDocumentProxy | null) => void
-  // An open quiz; the overlay in App shows it. Nothing from it is saved.
+  // An open quiz; the overlay in App shows it and saves the attempt when it ends.
   quizSession: QuizSession | null
-  startQuiz: (questions: QuizQuestion[], docId: string) => void
+  startQuiz: (questions: QuizQuestion[], docId: string, from: QuizFrom) => void
   closeQuiz: () => void
 }
 
-export type QuizSession = { id: number; docId: string; questions: QuizQuestion[] }
+// Where the questions came from, kept so the finished attempt can be saved.
+export type QuizFrom = { source: 'pdf'; pageFrom: number; pageTo: number } | { source: 'notes' }
+export type QuizSession = { id: number; docId: string; questions: QuizQuestion[]; from: QuizFrom }
 
 type AppState = DocState & TimerSlice
 
@@ -51,7 +53,7 @@ export const useAppStore = create<AppState>()((set, get, api) => ({
   pdfDoc: null,
   setPdfDoc: (pdf) => set({ pdfDoc: pdf }),
   quizSession: null,
-  startQuiz: (questions, docId) => set({ quizSession: { id: Date.now(), docId, questions } }),
+  startQuiz: (questions, docId, from) => set({ quizSession: { id: Date.now(), docId, questions, from } }),
   closeQuiz: () => set({ quizSession: null }),
   // Timer state lives in the same store so it survives route changes.
   ...createTimerSlice(set, get, api),

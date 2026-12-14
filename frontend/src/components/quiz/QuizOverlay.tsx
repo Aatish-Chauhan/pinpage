@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { saveQuizAttempt, type CardResult } from '../../lib/quizAttempts'
 import { useAppStore, type QuizSession } from '../../store/useAppStore'
 import { PageChipButton } from '../notes/PageChipButton'
 
@@ -32,15 +33,26 @@ function QuizCards({ session, onClose }: { session: QuizSession; onClose: () => 
   const [index, setIndex] = useState(0)
   const [revealed, setRevealed] = useState(false)
   const [missed, setMissed] = useState<typeof deck>([])
+  const [results, setResults] = useState<CardResult[]>([]) // first pass only
+  const [reviewing, setReviewing] = useState(false)
   const card = deck[index]
 
   const answer = (gotIt: boolean) => {
     if (!gotIt) setMissed((m) => [...m, card])
+    if (!reviewing) {
+      const next = [...results, { question: card.question, page: card.page, gotIt }]
+      setResults(next)
+      // Save once, when the first pass ends ("Review missed" rounds aren't saved again).
+      if (index + 1 === deck.length) {
+        saveQuizAttempt(session, next).catch((err) => console.error('Could not save quiz attempt', err))
+      }
+    }
     setIndex((i) => i + 1)
     setRevealed(false)
   }
 
   const reviewMissed = () => {
+    setReviewing(true)
     setDeck(missed)
     setMissed([])
     setIndex(0)

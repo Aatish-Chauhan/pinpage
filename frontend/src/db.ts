@@ -47,6 +47,20 @@ export type Session = {
   breakTaken: boolean
 }
 
+export type QuizAttempt = {
+  id: number
+  docId: string // fingerprint of the PDF that was open
+  subjectId?: number
+  chapterId?: number
+  source: 'pdf' | 'notes'
+  pageFrom?: number
+  pageTo?: number
+  total: number
+  correct: number
+  createdAt: number
+  cards: { question: string; page: number | null; gotIt: boolean }[] // not indexed
+}
+
 export const db = new Dexie('ryze-study') as Dexie & {
   subjects: EntityTable<Subject, 'id'>
   chapters: EntityTable<Chapter, 'id'>
@@ -54,6 +68,7 @@ export const db = new Dexie('ryze-study') as Dexie & {
   notes: EntityTable<Note, 'id'>
   snips: EntityTable<Snip, 'id'>
   sessions: EntityTable<Session, 'id'>
+  quizAttempts: EntityTable<QuizAttempt, 'id'>
 }
 
 // Only indexed fields are listed; blobs and JSON are stored but not indexed.
@@ -64,4 +79,15 @@ db.version(1).stores({
   notes: '++id, documentId',
   snips: '++id, docId, [docId+page]',
   sessions: '++id, subjectId, startedAt',
+})
+
+// v2: add quizAttempts. Never edit an old version block; add a new one with the full list.
+db.version(2).stores({
+  subjects: '++id, name',
+  chapters: '++id, subjectId',
+  documents: '++id, &fingerprint, openedAt',
+  notes: '++id, documentId',
+  snips: '++id, docId, [docId+page]',
+  sessions: '++id, subjectId, startedAt',
+  quizAttempts: '++id, docId, subjectId, chapterId, createdAt',
 })

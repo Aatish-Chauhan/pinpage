@@ -67,7 +67,10 @@ export function QuizDialog({ editor, onClose }: Props) {
       const res = await quiz(req)
       if (isApiError(res)) return fail(res.error)
       if (res.questions.length === 0) return fail("I couldn't make any questions from that. Try more notes or pages.")
-      useAppStore.getState().startQuiz(res.questions, docId)
+      const from = req.source === 'pdf'
+        ? { source: 'pdf' as const, pageFrom: req.pageFrom, pageTo: req.pageTo }
+        : { source: 'notes' as const }
+      useAppStore.getState().startQuiz(res.questions, docId, from)
       if (open.current) onClose()
     } catch (err) {
       console.error('Quiz failed', err)
