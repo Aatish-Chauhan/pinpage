@@ -3,6 +3,17 @@
 The browser app: a PDF reader beside a notes editor, with AI summaries and quizzes, a focus timer and a progress page.
 Built with React, TypeScript and Vite. Notes, PDFs and sessions are saved in your browser (IndexedDB); only page text is sent to the backend, for AI features.
 
+## Features
+
+- **PDF reader + notes side by side.** Select text in the PDF to add it as a heading, text, list item, definition, highlight or quote; each note gets a `p.N` page chip that jumps back to the page.
+- **Snip:** drag a box on the page to copy it into your notes as an image.
+- **AI summary and quiz:** summarise a page range into an editable card, or get flashcards from your notes or from PDF pages.
+- **Focus timer** with a short break screen; sessions are saved per subject.
+- **Progress page:** week/month activity bars (click a day for details), streak, and a card per subject with study time, quiz scores and a chapter checklist.
+- **Recent PDFs:** reopen any of your last 15 PDFs at the page you left off.
+- **Voice notes** (Chrome only): dictate into your notes, with optional voice commands like "heading" or "new line".
+- **AI status** in the top bar: ready, offline, or demo data.
+
 ## Requirements
 
 - Node.js 20 or newer (developed on Node 24), with npm
@@ -54,3 +65,13 @@ Restart `npm run dev` after changing `.env`.
 
 - **AI always says it's offline:** check `VITE_API_URL`, that the backend is running, and that it allows CORS from `http://localhost:5173`. Restart `npm run dev` after editing `.env`.
 - **Start fresh:** your data lives in the browser's IndexedDB (database `ryze-study`). Clear it in DevTools → Application → Storage.
+
+## Privacy
+
+Your notes, PDFs and progress stay in this browser (IndexedDB); nothing is uploaded to an account. Page text is sent to the backend (which uses Google Gemini) only when you ask for a summary or a quiz. Voice notes use Chrome's online speech service, so your audio goes to Google while you dictate.
+
+## Credits
+
+- Fonts: [Inter](https://fonts.google.com/specimen/Inter) and [Newsreader](https://fonts.google.com/specimen/Newsreader) (Google Fonts, SIL Open Font License)
+- Libraries: React, React Router, Vite, TypeScript, Tailwind CSS, react-pdf (pdf.js), TipTap, Dexie, Zustand, react-resizable-panels
+- Demo PDF: _title, author, licence and link to be added_
