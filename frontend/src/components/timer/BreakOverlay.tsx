@@ -26,9 +26,8 @@ export function BreakOverlay() {
       <div role="dialog" aria-modal="true" aria-labelledby="break-title"
         className="flex w-full max-w-sm flex-col items-center gap-4 rounded-md border border-line bg-panel p-6 text-center">
         <p className="text-sm text-muted">Focus session done. Nice work!</p>
-        <h2 id="break-title" className="font-serif text-2xl leading-snug text-ink">
-          {unlocked ? 'Next timer unlocked 🎉' : 'Dance for 60 seconds to unlock the next timer'}
-        </h2>
+        <h2 id="break-title" className="font-serif text-2xl leading-snug text-ink">Take a short break</h2>
+        <p className="text-sm text-ink">Stand up, stretch, drink some water.</p>
         {!unlocked && (
           <ProgressRing value={remainingMs / BREAK_MS} size={160} stroke={8}>
             <span className="text-4xl text-ink tabular-nums">{formatTime(remainingMs)}</span>
@@ -42,7 +41,7 @@ export function BreakOverlay() {
           </button>
         ) : (
           <button onClick={() => finish(false)} className="text-sm text-muted underline hover:text-ink">
-            Just kiddin' — skip and rest
+            Skip break
           </button>
         )}
 
