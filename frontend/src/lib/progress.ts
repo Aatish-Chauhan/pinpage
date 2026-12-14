@@ -1,10 +1,6 @@
 import { db, type Chapter } from '../db'
 import { cleanSubjectName, findSubjectByName } from './sessions'
 
-export type ChapterStatus = Chapter['status']
-
-const NEXT_STATUS: Record<ChapterStatus, ChapterStatus> = { left: 'in_progress', in_progress: 'done', done: 'left' }
-
 // Same name as an existing subject (any case/spacing) → reuse it, don't duplicate.
 export async function addSubject(name: string): Promise<void> {
   const clean = cleanSubjectName(name)
@@ -33,15 +29,9 @@ export async function deleteSubject(id: number): Promise<void> {
   })
 }
 
-// Click cycles left → in progress → done → left.
-export async function cycleChapterStatus(chapter: Chapter): Promise<void> {
-  await db.chapters.update(chapter.id, { status: NEXT_STATUS[chapter.status] })
-}
-
-export function startOfToday(): number {
-  const d = new Date()
-  d.setHours(0, 0, 0, 0)
-  return d.getTime()
+// Chapters are a simple checklist: done or not. Old 'in_progress' rows show as not done.
+export async function toggleChapterDone(chapter: Chapter): Promise<void> {
+  await db.chapters.update(chapter.id, { status: chapter.status === 'done' ? 'left' : 'done' })
 }
 
 // 25 → "25 min", 85 → "1 h 25 min"

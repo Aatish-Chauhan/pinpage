@@ -15,8 +15,8 @@ export async function findSubjectByName(name: string): Promise<Subject | undefin
   return db.subjects.filter((s) => cleanSubjectName(s.name).toLowerCase() === key).first()
 }
 
-// Subjects are free text for now; find or create the subjects row by name.
-async function subjectIdFor(name: string): Promise<number> {
+// Subjects are free text for now; find or create the subjects row by name ("General" if empty).
+export async function subjectIdFor(name: string): Promise<number> {
   const clean = cleanSubjectName(name) || DEFAULT_SUBJECT
   const existing = await findSubjectByName(clean)
   return existing?.id ?? db.subjects.add({ name: clean })

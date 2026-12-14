@@ -3,21 +3,34 @@ import { ActivityCard } from '../components/progress/ActivityCard'
 import { AddSubject } from '../components/progress/AddSubject'
 import { SessionHistory } from '../components/progress/SessionHistory'
 import { SubjectChapters } from '../components/progress/SubjectChapters'
-import { TimePerSubject } from '../components/progress/TimePerSubject'
 import { db } from '../db'
 import { DEFAULT_SUBJECT } from '../lib/sessions'
+import { subjectStats } from '../lib/subjectStats'
 
 export function Progress() {
   // useLiveQuery re-runs these whenever the tables change (a session ends, a chapter is added).
   const subjects = useLiveQuery(() => db.subjects.orderBy('name').toArray(), [])
   const sessions = useLiveQuery(() => db.sessions.orderBy('startedAt').reverse().toArray(), [])
   const chapters = useLiveQuery(() => db.chapters.toArray(), [])
+  const attempts = useLiveQuery(() => db.quizAttempts.toArray(), [])
 
-  if (!subjects || !sessions || !chapters) return null // first load from IndexedDB, a few ms
+  if (!subjects || !sessions || !chapters || !attempts) return null // first load from IndexedDB, a few ms
 
   const chaptersOf = (subjectId: number) => chapters.filter((c) => c.subjectId === subjectId)
-  // "General" is where unlabelled timer sessions go; only show its card once it has chapters.
-  const chapterSubjects = subjects.filter((s) => s.name !== DEFAULT_SUBJECT || chaptersOf(s.id).length > 0)
+  const sessionsOf = (subjectId: number) => sessions.filter((x) => x.subjectId === subjectId)
+  const generalId = subjects.find((s) => s.name === DEFAULT_SUBJECT)?.id
+  // Quizzes saved before they were filed under "General" have no subject; count them there.
+  const attemptsOf = (subjectId: number) =>
+    attempts.filter((a) => a.subjectId === subjectId || (a.subjectId === undefined && subjectId === generalId))
+  // "General" is where unlabelled sessions and quizzes go; only show its card once it has something.
+  const shownSubjects = subjects.filter(
+    (s) =>
+      s.name !== DEFAULT_SUBJECT ||
+      sessionsOf(s.id).length > 0 ||
+      chaptersOf(s.id).length > 0 ||
+      attemptsOf(s.id).length > 0,
+  )
+  const now = Date.now()
 
   // Stable gutter: the page doesn't shift sideways when a scrollbar appears.
   return (
@@ -33,23 +46,19 @@ export function Progress() {
           </div>
         ) : (
           <>
-            {/* side by side from ~1100px, stacked below */}
-            <div className="grid items-start gap-6 min-[1100px]:grid-cols-2">
-              <ActivityCard subjects={subjects} sessions={sessions} />
-              <TimePerSubject subjects={subjects} sessions={sessions} />
-            </div>
+            <ActivityCard subjects={subjects} sessions={sessions} />
             <section className="flex flex-col gap-3">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 className="font-serif text-xl text-ink">Chapters</h2>
+                <h2 className="font-serif text-xl text-ink">Subjects</h2>
                 <AddSubject />
               </div>
               <div className="grid gap-3 md:grid-cols-2 min-[1100px]:grid-cols-3">
-                {chapterSubjects.map((s) => (
+                {shownSubjects.map((s) => (
                   <SubjectChapters
                     key={s.id}
                     subject={s}
                     chapters={chaptersOf(s.id)}
-                    hasSessions={sessions.some((x) => x.subjectId === s.id)}
+                    stats={subjectStats(sessionsOf(s.id), attemptsOf(s.id), now)}
                   />
                 ))}
               </div>

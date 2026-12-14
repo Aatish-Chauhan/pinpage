@@ -1,16 +1,14 @@
 import { useState, type FormEvent } from 'react'
 import type { Chapter, Subject } from '../../db'
-import { addChapter, cycleChapterStatus, deleteChapter, deleteSubject, type ChapterStatus } from '../../lib/progress'
+import { addChapter, deleteChapter, deleteSubject, toggleChapterDone } from '../../lib/progress'
+import { daysAgo, type SubjectStats } from '../../lib/subjectStats'
+import { SubjectStatsView } from './SubjectStatsView'
 
-type Props = { subject: Subject; chapters: Chapter[]; hasSessions: boolean }
+type Props = { subject: Subject; chapters: Chapter[]; stats: SubjectStats }
 
-const STATUS: Record<ChapterStatus, { label: string; className: string }> = {
-  left: { label: 'Left', className: 'text-muted' },
-  in_progress: { label: 'In progress', className: 'border-accent text-accent' },
-  done: { label: 'Done', className: 'border-sage text-sage' },
-}
-
-export function SubjectChapters({ subject, chapters, hasSessions }: Props) {
+// One subject: its stats, then its chapters as a checklist.
+export function SubjectChapters({ subject, chapters, stats }: Props) {
+  const hasSessions = stats.sessionCount > 0
   const [name, setName] = useState('')
   // Inline "are you sure?" (window.confirm is blocked in some browsers, e.g. VS Code's preview).
   const [confirming, setConfirming] = useState<number | 'subject' | null>(null)
@@ -44,12 +42,21 @@ export function SubjectChapters({ subject, chapters, hasSessions }: Props) {
 
   return (
     <div className="flex flex-col gap-3 rounded-md border border-line bg-panel p-4">
-      <div className="flex items-baseline justify-between gap-3">
-        <h3 className="truncate font-serif text-lg text-ink">{subject.name}</h3>
-        <span className="shrink-0 text-sm text-muted tabular-nums">
-          {done} of {chapters.length} done
-        </span>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h3 className="truncate font-serif text-lg text-ink">{subject.name}</h3>
+          <p className="text-xs text-muted">
+            {stats.lastStudied === null ? 'Not studied yet' : `Last studied ${daysAgo(stats.lastStudied, Date.now())}`}
+          </p>
+        </div>
+        {stats.needsReview && (
+          <span className="shrink-0 rounded-md border border-accent px-2 text-xs text-accent">Needs review</span>
+        )}
       </div>
+
+      <SubjectStatsView stats={stats} chaptersDone={done} chaptersTotal={chapters.length} />
+
+      <h4 className="border-t border-line pt-3 text-sm text-muted">Chapter checklist</h4>
 
       {chapters.length > 0 && (
         <ul className="flex flex-col gap-2">
@@ -57,14 +64,15 @@ export function SubjectChapters({ subject, chapters, hasSessions }: Props) {
             <li key={c.id}>{confirmRow(`Delete chapter "${c.name}"?`, () => removeChapter(c))}</li>
           ) : (
             <li key={c.id} className="flex items-center justify-between gap-3 text-sm">
-              <span className={`min-w-0 flex-1 truncate ${c.status === 'done' ? 'text-muted line-through' : 'text-ink'}`}>{c.name}</span>
-              <button
-                onClick={() => cycleChapterStatus(c).catch((err) => console.error('Could not update chapter', err))}
-                title="Click to change: left → in progress → done"
-                className={`h-8 shrink-0 rounded-md border border-line bg-raised px-3 text-xs whitespace-nowrap ${STATUS[c.status].className}`}
-              >
-                {STATUS[c.status].label}
-              </button>
+              <label className="flex min-w-0 flex-1 items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={c.status === 'done'}
+                  onChange={() => toggleChapterDone(c).catch((err) => console.error('Could not update chapter', err))}
+                  className="size-4 shrink-0 accent-sage"
+                />
+                <span className={`truncate ${c.status === 'done' ? 'text-muted line-through' : 'text-ink'}`}>{c.name}</span>
+              </label>
               <button
                 onClick={() => setConfirming(c.id)}
                 aria-label={`Delete chapter ${c.name}`}

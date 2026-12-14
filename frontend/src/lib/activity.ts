@@ -75,11 +75,11 @@ export function streak(sessions: Session[], now: number): number {
   return count
 }
 
-// "+40 min vs last week", "−15 min vs last month", "Same as last week"
-export function compareText(current: number, previous: number, period: Period): string {
+// "+40 min", "−15 min", "Same" (the label above it already says "vs last week")
+export function compareText(current: number, previous: number): string {
   const diff = current - previous
-  if (diff === 0) return `Same as last ${period}`
-  return `${diff > 0 ? '+' : '−'}${formatMinutes(Math.abs(diff))} vs last ${period}`
+  if (diff === 0) return 'Same'
+  return `${diff > 0 ? '+' : '−'}${formatMinutes(Math.abs(diff))}`
 }
 
 // "Mon 14 Dec"
