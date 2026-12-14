@@ -9,6 +9,7 @@ import type {
 } from './types'
 
 const USE_FAKE = import.meta.env.VITE_FAKE_API === 'true'
+export const IS_FAKE_API = USE_FAKE // so the UI can say "demo data"
 const BASE_URL = import.meta.env.VITE_API_URL
 const TIMEOUT_MS = 60_000 // API.md: the frontend waits at most 60 s
 const FAKE_DELAY_MS = 800
