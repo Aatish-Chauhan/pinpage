@@ -29,12 +29,20 @@ export type TimerSlice = {
   startTimer: () => void
   pauseTimer: () => void
   resetTimer: () => void
+  finishNow: (now: number) => FinishedFocus | null
   endBreak: () => void
   setLastSessionId: (id: number | null) => void
   tick: (now: number) => FinishedFocus | null
 }
 
 const seconds = (ms: number) => Math.ceil(ms / 1000)
+
+// The countdown only moves while running, so time focused = planned length − time left.
+// Pauses don't count because remainingMs is frozen while paused.
+function focusedMs(s: TimerSlice, now: number): number {
+  const left = s.timerStatus === 'running' && s.endsAt !== null ? Math.max(s.endsAt - now, 0) : s.remainingMs
+  return s.focusMinutes * 60_000 - left
+}
 
 export const createTimerSlice: StateCreator<TimerSlice> = (set, get) => {
   const idle = () => ({
@@ -73,7 +81,17 @@ export const createTimerSlice: StateCreator<TimerSlice> = (set, get) => {
       if (timerStatus !== 'running' || endsAt === null) return
       set({ timerStatus: 'paused', remainingMs: Math.max(endsAt - Date.now(), 0), endsAt: null })
     },
-    resetTimer: () => set(idle()),
+    resetTimer: () => set(idle()), // discards the block; nothing is saved
+    // End the focus block early with no break. Returns what to save, or null if under 1 full minute.
+    finishNow: (now) => {
+      const s = get()
+      if (s.timerStatus !== 'running' && s.timerStatus !== 'paused') return null
+      const focused = focusedMs(s, now)
+      set(idle())
+      const minutes = Math.floor(focused / 60_000)
+      if (minutes < 1) return null
+      return { startedAt: s.focusStartedAt ?? now - focused, endedAt: now, focusMinutes: minutes, subject: s.subject }
+    },
     endBreak: () => set({ ...idle(), lastSessionId: null }),
     setLastSessionId: (id) => set({ lastSessionId: id }),
 
@@ -87,7 +105,7 @@ export const createTimerSlice: StateCreator<TimerSlice> = (set, get) => {
         return {
           startedAt: s.focusStartedAt ?? s.endsAt - s.focusMinutes * 60_000,
           endedAt: now,
-          focusMinutes: s.focusMinutes,
+          focusMinutes: Math.floor(focusedMs(s, now) / 60_000), // the full length: the countdown reached 0
           subject: s.subject,
         }
       }

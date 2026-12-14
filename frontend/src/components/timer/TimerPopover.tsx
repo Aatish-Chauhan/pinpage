@@ -1,3 +1,7 @@
+import { useLiveQuery } from 'dexie-react-hooks'
+import { useState } from 'react'
+import { db } from '../../db'
+import { finishFocusNow } from '../../lib/sessions'
 import { useAppStore } from '../../store/useAppStore'
 import { BREAK_MS } from '../../store/timerSlice'
 import { formatTime } from './formatTime'
@@ -20,8 +24,17 @@ export function TimerPopover() {
   const startTimer = useAppStore((s) => s.startTimer)
   const pauseTimer = useAppStore((s) => s.pauseTimer)
   const resetTimer = useAppStore((s) => s.resetTimer)
+  const subjects = useLiveQuery(() => db.subjects.orderBy('name').toArray(), [])
+  const [hint, setHint] = useState('')
 
   const idle = status === 'idle'
+  const active = status === 'running' || status === 'paused'
+
+  const finish = () => {
+    finishFocusNow()
+      .then((saved) => setHint(saved ? '' : 'Less than a minute, so nothing was saved.'))
+      .catch((err) => console.error('Could not save session', err))
+  }
   const total = status === 'break' ? BREAK_MS : focusMinutes * 60_000
 
   const commitMinutes = (input: HTMLInputElement) => {
@@ -80,22 +93,30 @@ export function TimerPopover() {
           value={subject}
           onChange={(e) => setSubject(e.target.value)}
           placeholder="e.g. Operating Systems"
+          list="timer-subjects"
           className="h-8 rounded-md border border-line bg-bg px-3 text-ink"
         />
+        <datalist id="timer-subjects">
+          {subjects?.map((s) => <option key={s.id} value={s.name} />)}
+        </datalist>
       </label>
 
       <div className="flex gap-2">
         {status === 'running' ? (
           <button className={`${buttonClass} flex-1`} onClick={pauseTimer}>Pause</button>
         ) : (
-          <button className={`${buttonClass} flex-1`} onClick={startTimer} disabled={status === 'break'}>
+          <button className={`${buttonClass} flex-1`} onClick={() => { setHint(''); startTimer() }} disabled={status === 'break'}>
             {status === 'paused' ? 'Resume' : 'Start'}
           </button>
         )}
-        <button className={`${buttonClass} flex-1`} onClick={resetTimer} disabled={idle || status === 'break'}>
+        {active && (
+          <button className={`${buttonClass} flex-1 px-2 whitespace-nowrap`} onClick={finish}>Finish now</button>
+        )}
+        <button className={`${buttonClass} flex-1`} onClick={resetTimer} disabled={!active} title="Discard this session">
           Reset
         </button>
       </div>
+      {hint && <p className="text-xs text-muted">{hint}</p>}
     </div>
   )
 }

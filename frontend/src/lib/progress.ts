@@ -1,14 +1,15 @@
 import { db, type Chapter } from '../db'
+import { cleanSubjectName, findSubjectByName } from './sessions'
 
 export type ChapterStatus = Chapter['status']
 
 const NEXT_STATUS: Record<ChapterStatus, ChapterStatus> = { left: 'in_progress', in_progress: 'done', done: 'left' }
 
-// Same name as an existing subject (timer subjects match by name) → reuse it, don't duplicate.
+// Same name as an existing subject (any case/spacing) → reuse it, don't duplicate.
 export async function addSubject(name: string): Promise<void> {
-  const clean = name.trim()
+  const clean = cleanSubjectName(name)
   if (!clean) return
-  const existing = await db.subjects.where('name').equals(clean).first()
+  const existing = await findSubjectByName(clean)
   if (!existing) await db.subjects.add({ name: clean })
 }
 
