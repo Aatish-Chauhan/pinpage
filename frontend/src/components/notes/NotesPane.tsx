@@ -3,6 +3,7 @@ import { EditorContent, useEditor } from '@tiptap/react'
 import { useState } from 'react'
 import StarterKit from '@tiptap/starter-kit'
 import { Placeholder } from '@tiptap/extensions'
+import { useDictation } from '../../hooks/useDictation'
 import { useNotesInsert } from '../../hooks/useNotesInsert'
 import { useNotesSync } from '../../hooks/useNotesSync'
 import { useNotesZoom } from '../../hooks/useNotesZoom'
@@ -10,10 +11,12 @@ import { useAppStore } from '../../store/useAppStore'
 import { QuizDialog } from '../quiz/QuizDialog'
 import { AiSummary } from './AiSummary'
 import { Definition } from './Definition'
+import { DictationPreview } from './DictationPreview'
 import { NotesToolbar } from './NotesToolbar'
 import { PageChip } from './PageChip'
 import { Quote } from './Quote'
 import { Snip } from './Snip'
+import { VoiceCommandsStrip } from './VoiceCommandsStrip'
 
 export function NotesPane() {
   const currentDoc = useAppStore((s) => s.currentDoc)
@@ -27,6 +30,7 @@ export function NotesPane() {
       Quote,
       AiSummary,
       Snip,
+      DictationPreview,
       // showOnlyCurrent off: the hint under a fresh note's title shows before you click there (CSS picks which empty line)
       Placeholder.configure({ placeholder: 'Start typing, or select text in the PDF…', showOnlyCurrent: false }),
     ],
@@ -38,6 +42,7 @@ export function NotesPane() {
   const ready = useNotesSync(editor, currentDoc)
   useNotesInsert(editor, ready, currentDoc)
   const notesZoom = useNotesZoom()
+  const dictation = useDictation(editor, ready, currentDoc)
 
   if (!currentDoc) {
     return (
@@ -49,7 +54,16 @@ export function NotesPane() {
 
   return (
     <div className="flex h-full flex-col">
-      <NotesToolbar editor={editor} zoom={notesZoom} onQuiz={() => setQuizOpen((open) => !open)} />
+      <NotesToolbar
+        editor={editor}
+        zoom={notesZoom}
+        dictation={dictation}
+        onQuiz={() => setQuizOpen((open) => !open)}
+      />
+      {dictation.listening && <VoiceCommandsStrip commandsOn={dictation.commandsOn} heard={dictation.heard} />}
+      {dictation.error && (
+        <p role="alert" className="border-b border-line bg-panel px-3 py-2 text-sm text-accent">{dictation.error}</p>
+      )}
       {quizOpen && (
         // zero-height anchor so the dialog floats over the notes (the toolbar clips overflow)
         <div className="relative">

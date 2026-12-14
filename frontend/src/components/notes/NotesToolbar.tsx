@@ -1,4 +1,5 @@
 import { useEditorState, type Editor } from '@tiptap/react'
+import type { useDictation } from '../../hooks/useDictation'
 import type { useNotesZoom } from '../../hooks/useNotesZoom'
 import { ToolbarButton, ToolbarDivider } from './ToolbarButton'
 
@@ -12,9 +13,14 @@ const BLOCK_STYLES: { value: Exclude<BlockStyle, 'definition'>; label: string }[
 ]
 
 // Word-style formatting bar for the notes editor, kept to one row.
-type Props = { editor: Editor; zoom: ReturnType<typeof useNotesZoom>; onQuiz: () => void }
+type Props = {
+  editor: Editor
+  zoom: ReturnType<typeof useNotesZoom>
+  dictation: ReturnType<typeof useDictation>
+  onQuiz: () => void
+}
 
-export function NotesToolbar({ editor, zoom, onQuiz }: Props) {
+export function NotesToolbar({ editor, zoom, dictation, onQuiz }: Props) {
   // The editor doesn't re-render React on every change, so subscribe to just what the bar shows.
   const state = useEditorState({
     editor,
@@ -112,6 +118,41 @@ export function NotesToolbar({ editor, zoom, onQuiz }: Props) {
 
       <div className="flex shrink-0 items-center gap-2">
         <ToolbarDivider />
+        <button
+          type="button"
+          onClick={dictation.toggle}
+          disabled={off || !dictation.supported}
+          aria-pressed={dictation.listening}
+          aria-label={dictation.listening ? 'Stop voice note' : 'Voice note'}
+          title={
+            !dictation.supported
+              ? 'Voice notes work in Chrome only, and need internet.'
+              : dictation.listening
+                ? 'Listening… click to stop (stops by itself after 10 s of silence)'
+                : 'Voice note: speak, and the words go into your notes (Chrome, needs internet)'
+          }
+          className={`flex h-8 min-w-8 shrink-0 items-center justify-center rounded-md px-2 disabled:opacity-40 ${
+            dictation.listening ? 'animate-pulse bg-accent/20 text-accent' : 'text-ink hover:bg-raised'
+          }`}
+        >
+          <svg aria-hidden viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+            <rect x="9" y="3" width="6" height="11" rx="3" />
+            <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
+          </svg>
+        </button>
+        {dictation.listening && (
+          <button
+            type="button"
+            onClick={dictation.toggleCommands}
+            aria-pressed={dictation.commandsOn}
+            title="Voice commands: say a command on its own (new line, heading, list item, highlight that…) to format instead of typing it"
+            className={`h-8 shrink-0 rounded-md border px-2 text-sm whitespace-nowrap ${
+              dictation.commandsOn ? 'border-accent text-accent' : 'border-line text-muted hover:text-ink'
+            }`}
+          >
+            Commands {dictation.commandsOn ? 'on' : 'off'}
+          </button>
+        )}
         <ToolbarButton title="Definition (or < at line start)" active={state.block === 'definition'} disabled={off} onClick={() => chain().toggleNode('definition', 'paragraph').run()}>
           <span className="whitespace-nowrap">Define</span>
         </ToolbarButton>
