@@ -10,8 +10,8 @@ export function SessionHistory({ subjects, sessions }: Props) {
   const nameOf = (id: number) => subjects.find((s) => s.id === id)?.name ?? 'Unknown'
 
   return (
-    <section className="rounded-md border border-line bg-panel p-4">
-      <h2 className="font-serif text-xl text-ink">Recent sessions</h2>
+    <details className="rounded-md border border-line bg-panel p-4">
+      <summary className="cursor-pointer font-serif text-xl text-ink">Session history</summary>
       <table className="mt-3 w-full text-left text-sm">
         <thead className="text-xs text-muted">
           <tr>
@@ -34,6 +34,6 @@ export function SessionHistory({ subjects, sessions }: Props) {
           ))}
         </tbody>
       </table>
-    </section>
+    </details>
   )
 }

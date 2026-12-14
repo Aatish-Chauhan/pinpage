@@ -1,10 +1,10 @@
 import { useLiveQuery } from 'dexie-react-hooks'
+import { ActivityCard } from '../components/progress/ActivityCard'
 import { AddSubject } from '../components/progress/AddSubject'
 import { SessionHistory } from '../components/progress/SessionHistory'
 import { SubjectChapters } from '../components/progress/SubjectChapters'
 import { TimePerSubject } from '../components/progress/TimePerSubject'
 import { db } from '../db'
-import { formatMinutes, startOfToday } from '../lib/progress'
 import { DEFAULT_SUBJECT } from '../lib/sessions'
 
 export function Progress() {
@@ -15,15 +15,13 @@ export function Progress() {
 
   if (!subjects || !sessions || !chapters) return null // first load from IndexedDB, a few ms
 
-  const today = startOfToday()
-  const todayTotal = sessions.filter((s) => s.startedAt >= today).reduce((sum, s) => sum + s.focusMinutes, 0)
-  const allTotal = sessions.reduce((sum, s) => sum + s.focusMinutes, 0)
   const chaptersOf = (subjectId: number) => chapters.filter((c) => c.subjectId === subjectId)
   // "General" is where unlabelled timer sessions go; only show its card once it has chapters.
   const chapterSubjects = subjects.filter((s) => s.name !== DEFAULT_SUBJECT || chaptersOf(s.id).length > 0)
 
+  // Stable gutter: the page doesn't shift sideways when a scrollbar appears.
   return (
-    <div className="h-full overflow-auto">
+    <div className="h-full overflow-auto [scrollbar-gutter:stable]">
       <div className="mx-auto flex max-w-7xl flex-col gap-6 p-6">
         <h1 className="font-serif text-2xl text-ink">Progress</h1>
 
@@ -35,15 +33,10 @@ export function Progress() {
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-3 gap-3">
-              <Stat label="Today" value={formatMinutes(todayTotal)} />
-              <Stat label="All time" value={formatMinutes(allTotal)} />
-              <Stat label="Sessions" value={String(sessions.length)} />
-            </div>
             {/* side by side from ~1100px, stacked below */}
             <div className="grid items-start gap-6 min-[1100px]:grid-cols-2">
+              <ActivityCard subjects={subjects} sessions={sessions} />
               <TimePerSubject subjects={subjects} sessions={sessions} />
-              <SessionHistory subjects={subjects} sessions={sessions.slice(0, 20)} />
             </div>
             <section className="flex flex-col gap-3">
               <div className="flex flex-wrap items-center justify-between gap-3">
@@ -61,18 +54,10 @@ export function Progress() {
                 ))}
               </div>
             </section>
+            <SessionHistory subjects={subjects} sessions={sessions.slice(0, 20)} />
           </>
         )}
       </div>
-    </div>
-  )
-}
-
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-md border border-line bg-panel p-4">
-      <p className="text-xs text-muted">{label}</p>
-      <p className="mt-2 truncate text-2xl text-ink tabular-nums">{value}</p>
     </div>
   )
 }
