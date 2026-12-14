@@ -1,6 +1,6 @@
 import type { PDFDocumentProxy } from 'pdfjs-dist'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { fingerprintFile, getLastOpenedDocument, updateDocument, upsertDocument } from '../lib/documents'
+import { fingerprintFile, getLastOpenedDocument, reopenDocument, updateDocument, upsertDocument } from '../lib/documents'
 import { useAppStore } from '../store/useAppStore'
 
 // Owns which PDF is open and keeps it in sync with Dexie.
@@ -22,8 +22,15 @@ export function usePdfDocument() {
     setFile(blob)
   }, [])
 
+  // Save the current page now: the debounced save below is cancelled when the document changes.
+  const saveCurrentPage = async () => {
+    const { currentDoc: doc, currentPage: page, pageCount: count } = useAppStore.getState()
+    if (doc && count > 0) await updateDocument(doc, { lastPage: page }).catch(() => undefined)
+  }
+
   const openFile = async (f: File) => {
     userOpened.current = true
+    await saveCurrentPage()
     const fingerprint = await fingerprintFile(f)
     let lastPage = 1
     try {
@@ -32,6 +39,15 @@ export function usePdfDocument() {
       console.error('Could not save document to IndexedDB', err) // still show the PDF
     }
     show(f, fingerprint, lastPage)
+  }
+
+  // Open a PDF that is already stored on this device (Recent list), at the page it was left on.
+  const openStored = async (fingerprint: string) => {
+    if (fingerprint === useAppStore.getState().currentDoc) return
+    userOpened.current = true
+    await saveCurrentPage()
+    const doc = await reopenDocument(fingerprint)
+    if (doc) show(doc.fileBlob, doc.fingerprint, doc.lastPage)
   }
 
   // On start (and when coming back from /progress), reopen the most recent document.
@@ -69,5 +85,5 @@ export function usePdfDocument() {
   // react-pdf destroys the document when the pane unmounts (e.g. on /progress).
   useEffect(() => () => useAppStore.getState().setPdfDoc(null), [])
 
-  return { file, openFile, handleLoaded }
+  return { file, openFile, openStored, handleLoaded }
 }

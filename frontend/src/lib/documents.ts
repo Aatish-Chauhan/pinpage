@@ -23,6 +23,18 @@ export async function upsertDocument(file: File, fingerprint: string): Promise<n
   return 1
 }
 
+// Newest first, for the Recent list.
+export function listRecentDocuments(limit = 15): Promise<DocumentRow[]> {
+  return db.documents.orderBy('openedAt').reverse().limit(limit).toArray()
+}
+
+// Reopen a stored PDF: bump it to the top of Recent and return it (with the page to reopen at).
+export async function reopenDocument(fingerprint: string): Promise<DocumentRow | undefined> {
+  const doc = await db.documents.where('fingerprint').equals(fingerprint).first()
+  if (doc) await db.documents.update(doc.id, { openedAt: Date.now() })
+  return doc
+}
+
 export function getLastOpenedDocument(): Promise<DocumentRow | undefined> {
   return db.documents.orderBy('openedAt').last()
 }

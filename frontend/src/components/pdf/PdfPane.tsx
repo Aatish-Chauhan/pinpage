@@ -10,6 +10,7 @@ import { SelectionMenu } from './SelectionMenu'
 import { SnipLayer, type SnipResult } from './SnipLayer'
 import { SummariseDialog } from './SummariseDialog'
 import { PdfToolbar } from './PdfToolbar'
+import { RecentList } from './RecentPdfs'
 
 // The README requires this in the same module that renders <Document>/<Page>.
 pdfjs.GlobalWorkerOptions.workerSrc = new URL(
@@ -23,7 +24,7 @@ const ZOOM_STEP = 0.25
 const PAGE_MAT = 24 // the warm p-3 mat around the page, both sides (px)
 
 export function PdfPane() {
-  const { file, openFile, handleLoaded } = usePdfDocument()
+  const { file, openFile, openStored, handleLoaded } = usePdfDocument()
   const [summariseOpen, setSummariseOpen] = useState(false)
   // 1 = fit pane width. Page width = pane width × zoom, so it re-fits on resize.
   const [zoom, setZoom] = useState(1)
@@ -65,6 +66,11 @@ export function PdfPane() {
     void openFile(f)
   }
 
+  const handleRecent = (fingerprint: string) => {
+    setZoom(1)
+    openStored(fingerprint).catch((err) => console.error('Could not reopen PDF', err))
+  }
+
   return (
     <div className="flex h-full flex-col">
       <PdfToolbar
@@ -72,6 +78,7 @@ export function PdfPane() {
         onZoomIn={() => setZoom((z) => Math.min(z + ZOOM_STEP, MAX_ZOOM))}
         onZoomOut={() => setZoom((z) => Math.max(z - ZOOM_STEP, MIN_ZOOM))}
         onFileChosen={handleFileChosen}
+        onRecent={handleRecent}
         onSummarise={() => setSummariseOpen((open) => !open)}
         snipActive={snipMode}
         onSnip={toggleSnip}
@@ -109,8 +116,9 @@ export function PdfPane() {
             )}
           </Document>
         ) : (
-          <div className="flex h-full items-center justify-center text-muted">
-            Open a PDF to start reading.
+          <div className="mx-auto flex w-full max-w-sm flex-col gap-4 pt-6 text-muted">
+            <p className="text-center">Open a PDF to start reading, or pick one you've read before.</p>
+            <RecentList onPick={handleRecent} />
           </div>
         )}
         {selection && !snipMode && <SelectionMenu selection={selection} onClose={clearSelection} />}
