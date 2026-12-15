@@ -1,5 +1,6 @@
 import type { QuizQuestion } from '../api/types'
 import { db } from '../db'
+import { baseName, downloadText } from './download'
 
 // One field, safe for Anki's tab-separated import: no tabs/newlines, quotes doubled inside quotes.
 const field = (text: string) => `"${text.replace(/[\t\r\n]+/g, ' ').replace(/"/g, '""').trim()}"`
@@ -18,12 +19,5 @@ export function toAnkiText(questions: QuizQuestion[]): string {
 // Downloads the cards as a .txt file named after the PDF, e.g. "Biology ch3 flashcards.txt".
 export async function downloadAnkiFile(questions: QuizQuestion[], docId: string): Promise<void> {
   const doc = await db.documents.where('fingerprint').equals(docId).first()
-  const base = (doc?.name ?? 'quiz').replace(/\.pdf$/i, '').replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'quiz'
-  const blob = new Blob([toAnkiText(questions)], { type: 'text/plain;charset=utf-8' })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = `${base} flashcards.txt`
-  a.click()
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000) // let the download start first
+  downloadText(`${baseName(doc?.name, 'quiz')} flashcards.txt`, toAnkiText(questions))
 }

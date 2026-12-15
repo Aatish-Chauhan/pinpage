@@ -1,6 +1,7 @@
 import Highlight from '@tiptap/extension-highlight'
 import { EditorContent, useEditor } from '@tiptap/react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import StarterKit from '@tiptap/starter-kit'
 import { Placeholder } from '@tiptap/extensions'
 import { useDictation } from '../../hooks/useDictation'
@@ -8,10 +9,12 @@ import { useNotesInsert } from '../../hooks/useNotesInsert'
 import { useNotesSync } from '../../hooks/useNotesSync'
 import { useNotesZoom } from '../../hooks/useNotesZoom'
 import { useAppStore } from '../../store/useAppStore'
+import { TOPBAR_NOTES_SLOT } from '../TopBar'
 import { QuizDialog } from '../quiz/QuizDialog'
 import { AiSummary } from './AiSummary'
 import { Definition } from './Definition'
 import { DictationPreview } from './DictationPreview'
+import { NotesFileMenu } from './NotesFileMenu'
 import { NotesToolbar } from './NotesToolbar'
 import { PageChip } from './PageChip'
 import { Quote } from './Quote'
@@ -43,6 +46,9 @@ export function NotesPane() {
   useNotesInsert(editor, ready, currentDoc)
   const notesZoom = useNotesZoom()
   const dictation = useDictation(editor, ready, currentDoc)
+  // The top bar's slot exists only after the first commit, so look it up in an effect.
+  const [topBarSlot, setTopBarSlot] = useState<HTMLElement | null>(null)
+  useEffect(() => setTopBarSlot(document.getElementById(TOPBAR_NOTES_SLOT)), [])
 
   if (!currentDoc) {
     return (
@@ -54,6 +60,7 @@ export function NotesPane() {
 
   return (
     <div className="flex h-full flex-col">
+      {topBarSlot && createPortal(<NotesFileMenu editor={editor} docId={currentDoc} ready={ready} />, topBarSlot)}
       <NotesToolbar
         editor={editor}
         zoom={notesZoom}

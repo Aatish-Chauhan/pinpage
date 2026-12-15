@@ -3,6 +3,12 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { fingerprintFile, getLastOpenedDocument, reopenDocument, updateDocument, upsertDocument } from '../lib/documents'
 import { useAppStore } from '../store/useAppStore'
 
+// Save the current page now: the debounced save below is cancelled when the document changes.
+async function saveCurrentPage() {
+  const { currentDoc, currentPage, pageCount } = useAppStore.getState()
+  if (currentDoc && pageCount > 0) await updateDocument(currentDoc, { lastPage: currentPage }).catch(() => undefined)
+}
+
 // Owns which PDF is open and keeps it in sync with Dexie.
 export function usePdfDocument() {
   const [file, setFile] = useState<Blob | null>(null)
@@ -22,12 +28,6 @@ export function usePdfDocument() {
     setFile(blob)
   }, [])
 
-  // Save the current page now: the debounced save below is cancelled when the document changes.
-  const saveCurrentPage = async () => {
-    const { currentDoc: doc, currentPage: page, pageCount: count } = useAppStore.getState()
-    if (doc && count > 0) await updateDocument(doc, { lastPage: page }).catch(() => undefined)
-  }
-
   const openFile = async (f: File) => {
     userOpened.current = true
     await saveCurrentPage()
@@ -42,13 +42,24 @@ export function usePdfDocument() {
   }
 
   // Open a PDF that is already stored on this device (Recent list), at the page it was left on.
-  const openStored = async (fingerprint: string) => {
-    if (fingerprint === useAppStore.getState().currentDoc) return
-    userOpened.current = true
-    await saveCurrentPage()
-    const doc = await reopenDocument(fingerprint)
-    if (doc) show(doc.fileBlob, doc.fingerprint, doc.lastPage)
-  }
+  const openStored = useCallback(
+    async (fingerprint: string) => {
+      if (fingerprint === useAppStore.getState().currentDoc) return
+      userOpened.current = true
+      await saveCurrentPage()
+      const doc = await reopenDocument(fingerprint)
+      if (doc) show(doc.fileBlob, doc.fingerprint, doc.lastPage)
+    },
+    [show],
+  )
+
+  // Requests from elsewhere (the notes pane) to open a stored PDF.
+  const openRequest = useAppStore((s) => s.openDocRequest)
+  useEffect(() => {
+    if (!openRequest) return
+    useAppStore.getState().requestOpenDoc(null)
+    openStored(openRequest).catch((err) => console.error('Could not open requested PDF', err))
+  }, [openRequest, openStored])
 
   // On start (and when coming back from /progress), reopen the most recent document.
   useEffect(() => {

@@ -12,6 +12,9 @@ type DocState = {
   setPageCount: (n: number) => void
   setCurrentDoc: (fingerprint: string | null) => void
   jumpToPage: (n: number) => void
+  // Ask the PDF pane to open a PDF stored on this device (e.g. after importing its notes).
+  openDocRequest: string | null
+  requestOpenDoc: (fingerprint: string | null) => void
   // Bridge from anywhere (PDF pane, AI) to the notes editor, which appends these at the end.
   notesInsertQueue: JSONContent[]
   insertIntoNotes: (node: JSONContent) => void
@@ -43,6 +46,8 @@ export const useAppStore = create<AppState>()((set, get, api) => ({
     if (pageCount < 1) return
     set({ currentPage: Math.min(Math.max(Math.round(n), 1), pageCount) })
   },
+  openDocRequest: null,
+  requestOpenDoc: (fingerprint) => set({ openDocRequest: fingerprint }),
   notesInsertQueue: [],
   insertIntoNotes: (node) => set((s) => ({ notesInsertQueue: [...s.notesInsertQueue, node] })),
   takeNotesInserts: () => {
