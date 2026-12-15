@@ -1,14 +1,14 @@
-# API contract — v1 (final)
+# API contract — v1.1
 
 Frontend: Aatish · Backend: Manasa (Django)
-Any change to this file needs an OK from both people before code changes.
+Agreed by both. Any change needs an OK from both of us before either of us changes code.
 
 ## Basics
 
 - Base URL (local): `http://localhost:8000`
-- Frontend origin (for CORS): `http://localhost:5173`
+- Frontend origin (for CORS): `http://localhost:5173` and `http://127.0.0.1:5173`
 - All requests and responses are JSON (`Content-Type: application/json`).
-- No auth, no database. The LLM API key is read from `.env` and never committed.
+- No database. The LLM API key is read from `.env` and never committed.
 - Django: use `django-cors-headers`, and mark these views `@csrf_exempt` (or use DRF), because the frontend sends no CSRF token.
 
 ## Who does what
@@ -63,6 +63,10 @@ Response `200`:
   "keyPoints": [
     { "point": "FCFS is simple but can cause the convoy effect.", "page": 42 },
     { "point": "Round robin uses a fixed time quantum; too small a quantum increases context-switch overhead.", "page": 47 }
+  ],
+  "terms": [
+    { "term": "Context switch", "definition": "Saving the state of one process and loading the state of another.", "page": 44 },
+    { "term": "Time quantum", "definition": "The fixed slice of CPU time each process gets in round robin.", "page": 47 }
   ]
 }
 ```
@@ -70,15 +74,21 @@ Response `200`:
 | Field | Type | Rules |
 |---|---|---|
 | `summary` | string | 2–4 sentences, plain text, no markdown |
-| `keyPoints` | array | 4–10 items |
+| `keyPoints` | array | 1–10 items (aim for 4–10) |
 | `keyPoints[].point` | string | One sentence, plain text |
 | `keyPoints[].page` | int | Must be between `pageFrom` and `pageTo` |
+| `terms` | array | 0–8 items. Always present (use `[]` if the chapter defines nothing). |
+| `terms[].term` | string | A few words, plain text |
+| `terms[].definition` | string | One sentence, plain text |
+| `terms[].page` | int | Must be between `pageFrom` and `pageTo` |
 
-Prompt notes (for `prompts.md`): the first and last pages may contain parts of other chapters, so summarise only the main topic. Every key point must cite the page it came from.
+Prompt notes (for `prompts.md`): the first and last pages may contain parts of other chapters, so summarise only the main topic. Every key point and term must cite the page it came from. Only include terms the text actually defines; don't invent definitions.
 
 ---
 
 ## POST /api/quiz
+
+Format: **flashcards** (question + short answer). No multiple choice.
 
 Two request shapes, chosen by `source`.
 
@@ -100,7 +110,8 @@ Request, from notes:
   "items": [
     { "type": "definition", "text": "Context switch: saving one process's state and loading another's.", "page": 44 },
     { "type": "highlight", "text": "Round robin is preemptive.", "page": 47 },
-    { "type": "quote", "text": "A smaller quantum improves response time but adds overhead.", "page": 47 }
+    { "type": "quote", "text": "A smaller quantum improves response time but adds overhead.", "page": 47 },
+    { "type": "note", "text": "My own words: RR is fair because nobody waits more than (n-1) quanta.", "page": null }
   ],
   "count": 5
 }
@@ -111,7 +122,7 @@ Request, from notes:
 | `source` | `"pdf"` or `"notes"` | Required |
 | `text`, `pageFrom`, `pageTo` | | Same rules as `/api/summarise` (pdf only) |
 | `items` | array | Notes only. 1–100 items. |
-| `items[].type` | `"definition"`, `"highlight"` or `"quote"` | |
+| `items[].type` | `"definition"`, `"highlight"`, `"quote"` or `"note"` | `"note"` = the user's own typed or dictated text |
 | `items[].text` | string | |
 | `items[].page` | int or `null` | `null` if the note has no source page |
 | `count` | int | 1–10, default 5 |
@@ -128,10 +139,10 @@ Response `200`:
 
 | Field | Type | Rules |
 |---|---|---|
-| `questions` | array | Exactly `count` items if possible, never more |
+| `questions` | array | Exactly `count` items if possible, never more, at least 1 |
 | `question` | string | Plain text |
 | `answer` | string | Short, 1–2 sentences |
-| `page` | int or `null` | Page the question came from |
+| `page` | int or `null` | Page the question came from. For `source: "notes"`, copy the page of the item it came from (may be `null`). |
 
 ---
 
@@ -145,7 +156,7 @@ Every error has the same body:
 | Status | `code` | When |
 |---|---|---|
 | 400 | `BAD_REQUEST` | Missing or invalid field |
-| 413 | `TEXT_TOO_LONG` | More than 40 pages or 120,000 characters |
+| 413 | `TEXT_TOO_LONG` | More than 40 pages or 120,000 characters (message must name the actual cause) |
 | 502 | `LLM_FAILED` | LLM error, or invalid JSON twice in a row |
 | 504 | `LLM_TIMEOUT` | LLM took more than 50 seconds |
 | 429 | `RATE_LIMITED` | Provider rate limit hit |
@@ -153,12 +164,10 @@ Every error has the same body:
 The frontend shows `error` to the user as is, so write it for a student, not a developer.
 The frontend waits at most 60 seconds.
 
+If Gemini is busy (503), the backend retries up to 3 times per model, 3 seconds apart, then tries a fallback model. If all fail, it returns 502 `LLM_FAILED` with "The AI is very busy right now. Please try again in a minute."
+
 ---
 
-## Milestones
+## Changelog
 
-| Step | Backend delivers |
-|---|---|
-| 1 | All 3 endpoints return the example responses above (hard-coded), with CORS working from `localhost:5173` |
-| 2 | Validation and error responses working |
-| 3 | Real LLM behind both endpoints + `prompts.md` |
+- v1.1 (agreed by both and implemented): quiz format fixed as flashcards; `terms` added to the summarise response; `"note"` added to quiz `items[].type`; `127.0.0.1:5173` added to CORS origins; 413 message must name the real cause.
