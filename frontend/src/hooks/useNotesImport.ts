@@ -63,7 +63,7 @@ export function useNotesImport(editor: Editor, docId: string) {
       const source = markdownSource(text)
       const fingerprint = source?.fingerprint ?? docId
       backup = {
-        format: 'ryze-study-notes',
+        format: 'pinpage-notes',
         version: 1,
         exportedAt: Date.now(),
         pdf: { fingerprint, name: source?.name ?? '', pageCount: 0 },

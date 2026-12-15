@@ -61,7 +61,7 @@ export type QuizAttempt = {
   cards: { question: string; page: number | null; gotIt: boolean }[] // not indexed
 }
 
-export const db = new Dexie('ryze-study') as Dexie & {
+export const db = new Dexie('pinpage') as Dexie & {
   subjects: EntityTable<Subject, 'id'>
   chapters: EntityTable<Chapter, 'id'>
   documents: EntityTable<DocumentRow, 'id'>

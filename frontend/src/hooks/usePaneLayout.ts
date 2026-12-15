@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from 'react'
 import { useGroupRef, type Layout } from 'react-resizable-panels'
 
-const STORAGE_KEY = 'ryze.workspace.layout'
+const STORAGE_KEY = 'pinpage.workspace.layout'
 const DEFAULT_LAYOUT: Layout = { pdf: 40, notes: 60 }
 
 // `layout` is what's on screen (a collapsed pane is 0); `open` is the last layout

@@ -69,10 +69,10 @@ function block(node: JSONContent): string {
 
 // A hidden first line (an HTML comment, invisible in Markdown viewers) saying which PDF the
 // notes belong to, so importing into a different PDF can ask what to do with the page chips.
-const MARKER = /^<!--\s*ryze-study pdf:([0-9a-f]{64})(?:\s+name:(.*?))?\s*-->/
+const MARKER = /^<!--\s*pinpage pdf:([0-9a-f]{64})(?:\s+name:(.*?))?\s*-->/
 
 export function toMarkdown(doc: JSONContent, pdf?: { fingerprint: string; name: string }): string {
-  const marker = pdf ? `<!-- ryze-study pdf:${pdf.fingerprint} name:${pdf.name.replace(/--|[\r\n]/g, ' ')} -->\n\n` : ''
+  const marker = pdf ? `<!-- pinpage pdf:${pdf.fingerprint} name:${pdf.name.replace(/--|[\r\n]/g, ' ')} -->\n\n` : ''
   return marker + (doc.content ?? []).map(block).filter((b) => b.trim()).join('\n\n') + '\n'
 }
 

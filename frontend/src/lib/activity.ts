@@ -3,7 +3,7 @@ import { formatMinutes } from './progress'
 
 export type Period = 'week' | 'month'
 
-const STORAGE_KEY = 'ryze.progress.period'
+const STORAGE_KEY = 'pinpage.progress.period'
 
 export function loadPeriod(): Period {
   try {

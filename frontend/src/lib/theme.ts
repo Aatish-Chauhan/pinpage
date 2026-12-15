@@ -1,6 +1,6 @@
 export type Theme = 'dark' | 'light'
 
-const STORAGE_KEY = 'ryze.theme'
+const STORAGE_KEY = 'pinpage.theme'
 
 export function loadTheme(): Theme {
   try {

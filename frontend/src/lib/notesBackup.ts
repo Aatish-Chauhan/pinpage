@@ -2,7 +2,7 @@ import type { JSONContent } from '@tiptap/react'
 import { db } from '../db'
 import type { SnipRect } from './snips'
 
-const FORMAT = 'ryze-study-notes'
+const FORMAT = 'pinpage-notes'
 
 type BackupSnip = { id: number; page: number; rect: SnipRect; createdAt: number; image: string } // image = data URL
 

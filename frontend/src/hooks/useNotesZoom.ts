@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-const STORAGE_KEY = 'ryze.notes.zoom'
+const STORAGE_KEY = 'pinpage.notes.zoom'
 const MIN = 80
 const MAX = 150
 const STEP = 10

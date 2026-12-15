@@ -22,7 +22,7 @@ const speechWindow = window as unknown as { SpeechRecognition?: RecognitionCtor;
 const Ctor = speechWindow.SpeechRecognition ?? speechWindow.webkitSpeechRecognition
 
 const SILENCE_MS = 10_000
-const COMMANDS_KEY = 'ryze.dictation.commands'
+const COMMANDS_KEY = 'pinpage.dictation.commands'
 
 function loadCommandsOn(): boolean {
   try {
