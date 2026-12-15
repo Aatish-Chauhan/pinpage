@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { downloadAnkiFile, toAnkiText } from '../../lib/ankiExport'
 import { saveQuizAttempt, type CardResult } from '../../lib/quizAttempts'
 import { useAppStore, type QuizSession } from '../../store/useAppStore'
 import { PageChipButton } from '../notes/PageChipButton'
@@ -63,7 +64,10 @@ function QuizCards({ session, onClose }: { session: QuizSession; onClose: () => 
       className="flex w-full max-w-lg flex-col gap-4 rounded-md border border-line bg-panel p-6">
       <div className="flex items-center justify-between text-sm text-muted">
         <span>{card ? `Card ${index + 1} of ${deck.length}` : 'Quiz done'}</span>
-        <button type="button" onClick={onClose} aria-label="Close quiz" className="px-2 hover:text-ink">×</button>
+        <div className="flex items-center gap-2">
+          <AnkiExport session={session} />
+          <button type="button" onClick={onClose} aria-label="Close quiz" className="px-2 hover:text-ink">×</button>
+        </div>
       </div>
 
       {card ? (
@@ -102,5 +106,33 @@ function QuizCards({ session, onClose }: { session: QuizSession; onClose: () => 
         </>
       )}
     </div>
+  )
+}
+
+const smallButton = 'rounded-md border border-line px-2 text-xs text-muted hover:text-ink'
+const ANKI_TIP = 'All cards of this quiz, as an Anki text file. In Anki Desktop: File → Import, then pick the file.'
+
+// Copy or download every card of this quiz (not just the missed ones) for Anki.
+function AnkiExport({ session }: { session: QuizSession }) {
+  const [copied, setCopied] = useState<'yes' | 'failed' | null>(null)
+
+  const copy = () => {
+    navigator.clipboard
+      .writeText(toAnkiText(session.questions))
+      .then(() => setCopied('yes'), () => setCopied('failed'))
+      .finally(() => window.setTimeout(() => setCopied(null), 2000))
+  }
+
+  return (
+    <>
+      <button type="button" className={smallButton} onClick={copy}
+        title="Copy all cards as Anki text (question ⇥ answer); paste into a .txt file or Anki's import">
+        {copied === 'yes' ? 'Copied ✓' : copied === 'failed' ? "Couldn't copy" : 'Copy for Anki'}
+      </button>
+      <button type="button" className={smallButton} title={ANKI_TIP}
+        onClick={() => downloadAnkiFile(session.questions, session.docId).catch((err) => console.error('Export failed', err))}>
+        Export for Anki
+      </button>
+    </>
   )
 }
