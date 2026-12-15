@@ -2,6 +2,7 @@ import { useEditorState, type Editor } from '@tiptap/react'
 import type { useDictation } from '../../hooks/useDictation'
 import type { useNotesZoom } from '../../hooks/useNotesZoom'
 import { ToolbarButton, ToolbarDivider } from './ToolbarButton'
+import { ToolbarMore, type Tool } from './ToolbarMore'
 
 type BlockStyle = 'paragraph' | 'h1' | 'h2' | 'h3' | 'definition'
 
@@ -55,6 +56,26 @@ export function NotesToolbar({ editor, zoom, dictation, onQuiz }: Props) {
     else if (value !== 'definition') chain().setHeading({ level: Number(value[1]) as 1 | 2 | 3 }).run()
   }
 
+  const formatTools: Tool[] = [
+    { name: 'Bold', title: 'Bold (Ctrl+B)', icon: <span className="font-bold">B</span>, active: state.bold, disabled: off, run: () => chain().toggleBold().run() },
+    { name: 'Italic', title: 'Italic (Ctrl+I)', icon: <span className="font-serif italic">I</span>, active: state.italic, disabled: off, run: () => chain().toggleItalic().run() },
+    { name: 'Underline', title: 'Underline (Ctrl+U)', icon: <span className="underline">U</span>, active: state.underline, disabled: off, run: () => chain().toggleUnderline().run() },
+    { name: 'Highlight', title: 'Highlight (Ctrl+Shift+H, or ==text==)', icon: <span className="rounded-md bg-accent/35 px-2">H</span>, active: state.highlight, disabled: off, run: () => chain().toggleHighlight().run() },
+  ]
+  const blockTools: Tool[] = [
+    { name: 'Bulleted list', title: 'Bulleted list (Ctrl+Shift+8)', icon: '•≡', active: state.bulletList, disabled: off, run: () => chain().toggleBulletList().run() },
+    { name: 'Numbered list', title: 'Numbered list (Ctrl+Shift+7)', icon: '1≡', active: state.orderedList, disabled: off, run: () => chain().toggleOrderedList().run() },
+    { name: 'Quote block', title: 'Quote block (Ctrl+Shift+B, or > )', icon: '❝', active: state.blockquote, disabled: off, run: () => chain().toggleBlockquote().run() },
+  ]
+  const clearTool: Tool = { name: 'Clear formatting', title: 'Clear formatting', icon: <span className="line-through decoration-accent">T</span>, disabled: off, run: () => chain().unsetAllMarks().clearNodes().run() }
+  const zoomOut: Tool = { name: 'Smaller text', title: 'Smaller notes text', icon: '−', disabled: !zoom.canZoomOut, run: zoom.zoomOut }
+  const zoomIn: Tool = { name: 'Larger text', title: 'Larger notes text', icon: '+', disabled: !zoom.canZoomIn, run: zoom.zoomIn }
+
+  const buttons = (tools: Tool[]) =>
+    tools.map((t) => (
+      <ToolbarButton key={t.name} title={t.title} active={t.active} disabled={t.disabled} onClick={t.run}>{t.icon}</ToolbarButton>
+    ))
+
   return (
     <div
       role="toolbar"
@@ -65,8 +86,10 @@ export function NotesToolbar({ editor, zoom, dictation, onQuiz }: Props) {
       }}
       className="flex h-11 shrink-0 items-center gap-2 border-b border-line bg-panel px-3"
     >
-      {/* secondary tools scroll (scrollbar hidden) so the pinned group on the right is always visible */}
-      <div className="flex min-w-0 flex-1 flex-nowrap items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      {/* Container queries on the space left of the pinned group: when it gets narrow, whole groups
+          fold into "⋯" (zoom first, then lists/clear, then B I U H). Undo/redo and text style always stay.
+          466/676/790 px = measured width of the groups that stay visible + gaps (+ the ⋯ button). */}
+      <div className="@container flex min-w-0 flex-1 items-center gap-2">
       <ToolbarButton title="Undo (Ctrl+Z)" disabled={off || !state.canUndo} onClick={() => chain().undo().run()}>↶</ToolbarButton>
       <ToolbarButton title="Redo (Ctrl+Shift+Z)" disabled={off || !state.canRedo} onClick={() => chain().redo().run()}>↷</ToolbarButton>
       <ToolbarDivider />
@@ -77,7 +100,7 @@ export function NotesToolbar({ editor, zoom, dictation, onQuiz }: Props) {
         value={state.block}
         disabled={off}
         onChange={(e) => setBlock(e.target.value as BlockStyle)}
-        className="h-8 shrink-0 rounded-md border border-line bg-bg px-2 text-sm text-ink disabled:opacity-40"
+        className="h-8 min-w-0 shrink rounded-md border border-line bg-bg px-2 text-sm text-ink disabled:opacity-40"
       >
         {BLOCK_STYLES.map((s) => (
           <option key={s.value} value={s.value}>{s.label}</option>
@@ -85,35 +108,31 @@ export function NotesToolbar({ editor, zoom, dictation, onQuiz }: Props) {
         {/* only shown while the cursor is in a definition; use the Define button to change it */}
         <option value="definition" hidden>Definition</option>
       </select>
-      <ToolbarDivider />
 
-      <ToolbarButton title="Bold (Ctrl+B)" active={state.bold} disabled={off} onClick={() => chain().toggleBold().run()}>
-        <span className="font-bold">B</span>
-      </ToolbarButton>
-      <ToolbarButton title="Italic (Ctrl+I)" active={state.italic} disabled={off} onClick={() => chain().toggleItalic().run()}>
-        <span className="font-serif italic">I</span>
-      </ToolbarButton>
-      <ToolbarButton title="Underline (Ctrl+U)" active={state.underline} disabled={off} onClick={() => chain().toggleUnderline().run()}>
-        <span className="underline">U</span>
-      </ToolbarButton>
-      <ToolbarButton title="Highlight (Ctrl+Shift+H, or ==text==)" active={state.highlight} disabled={off} onClick={() => chain().toggleHighlight().run()}>
-        <span className="rounded-md bg-accent/35 px-2">H</span>
-      </ToolbarButton>
-      <ToolbarDivider />
-
-      <ToolbarButton title="Bulleted list (Ctrl+Shift+8)" active={state.bulletList} disabled={off} onClick={() => chain().toggleBulletList().run()}>•≡</ToolbarButton>
-      <ToolbarButton title="Numbered list (Ctrl+Shift+7)" active={state.orderedList} disabled={off} onClick={() => chain().toggleOrderedList().run()}>1≡</ToolbarButton>
-      <ToolbarButton title="Quote block (Ctrl+Shift+B, or > )" active={state.blockquote} disabled={off} onClick={() => chain().toggleBlockquote().run()}>❝</ToolbarButton>
-      <ToolbarDivider />
-
-      <ToolbarButton title="Clear formatting" disabled={off} onClick={() => chain().unsetAllMarks().clearNodes().run()}>
-        <span className="line-through decoration-accent">T</span>
-      </ToolbarButton>
-      <ToolbarDivider />
-
-      <ToolbarButton title="Smaller notes text" disabled={!zoom.canZoomOut} onClick={zoom.zoomOut}>−</ToolbarButton>
-      <span className="shrink-0 font-sans text-sm text-muted tabular-nums">{zoom.zoom}%</span>
-      <ToolbarButton title="Larger notes text" disabled={!zoom.canZoomIn} onClick={zoom.zoomIn}>+</ToolbarButton>
+      <div className="hidden shrink-0 items-center gap-2 @min-[466px]:flex">
+        <ToolbarDivider />
+        {buttons(formatTools)}
+      </div>
+      <div className="hidden shrink-0 items-center gap-2 @min-[676px]:flex">
+        <ToolbarDivider />
+        {buttons(blockTools)}
+        <ToolbarDivider />
+        {buttons([clearTool])}
+      </div>
+      <div className="hidden shrink-0 items-center gap-2 @min-[790px]:flex">
+        <ToolbarDivider />
+        {buttons([zoomOut])}
+        <span className="shrink-0 font-sans text-sm text-muted tabular-nums">{zoom.zoom}%</span>
+        {buttons([zoomIn])}
+      </div>
+      <ToolbarMore
+        className="@min-[790px]:hidden"
+        sections={[
+          { name: 'Format', tools: formatTools, className: '@min-[466px]:hidden' },
+          { name: 'Lists and blocks', tools: [...blockTools, clearTool], className: '@min-[676px]:hidden' },
+          { name: `Notes text size · ${zoom.zoom}%`, tools: [zoomOut, zoomIn], className: '@min-[790px]:hidden' },
+        ]}
+      />
       </div>
 
       <div className="flex shrink-0 items-center gap-2">

@@ -69,6 +69,8 @@ export function relinkToDoc(content: JSONContent, docId: string, dropChips: bool
   walk(copy, (n) => {
     if (dropChips && n.content) n.content = n.content.filter((c) => c.type !== 'pageChip')
     if (n.attrs && 'docId' in n.attrs) n.attrs.docId = docId
+    // Quotes and snips draw their own p.N chip; a null docId tells them to hide it.
+    if (dropChips && (n.type === 'quote' || n.type === 'snip') && n.attrs) n.attrs.docId = null
   })
   return copy
 }

@@ -34,7 +34,7 @@ export function SnipView({ node }: NodeViewProps) {
       ) : (
         <p className="font-sans text-sm text-muted">{image === 'missing' || snipId === null ? 'Snip image not found.' : 'Loading snip…'}</p>
       )}
-      <PageChipButton docId={docId} page={page} />
+      {docId !== null && <PageChipButton docId={docId} page={page} />}
     </NodeViewWrapper>
   )
 }

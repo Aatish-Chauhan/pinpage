@@ -20,6 +20,9 @@ function inline(nodes: JSONContent[] = []): string {
     .join('')
 }
 
+// Quotes and snips imported "without page links" have no docId, so no (p.N) either.
+const pageRef = (node: JSONContent) => (node.attrs?.docId == null ? '' : ` (p.${node.attrs?.page})`)
+
 const prefixLines = (text: string, prefix: string) => text.split('\n').map((l) => `${prefix}${l}`.trimEnd()).join('\n')
 
 function block(node: JSONContent): string {
@@ -47,14 +50,14 @@ function block(node: JSONContent): string {
     case 'blockquote':
       return prefixLines(kids.map(block).join('\n\n'), '> ')
     case 'quote':
-      return `> ${node.attrs?.quote ?? ''} (p.${node.attrs?.page})`
+      return `> ${node.attrs?.quote ?? ''}${pageRef(node)}`
     case 'aiSummary': {
       const label = `**AI summary · p.${node.attrs?.pageFrom}–${node.attrs?.pageTo}${node.attrs?.edited ? ' · edited' : ''}**`
       return prefixLines([label, ...kids.map(block)].join('\n\n'), '> ')
     }
     case 'snip':
       // Markdown can't hold the image; the page link lets you snip it again (the .json backup keeps it).
-      return `*Snip (image not in Markdown)* (p.${node.attrs?.page})`
+      return `*Snip (image not in Markdown)*${pageRef(node)}`
     case 'horizontalRule':
       return '---'
     case 'codeBlock':
