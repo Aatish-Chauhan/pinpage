@@ -21,6 +21,10 @@
 :root { color-scheme: dark; } /* native controls + scrollbars follow the theme */
 :root.light { color-scheme: light; }
 :root.light { --bg:#ECE8E1; --panel:#F4F1EB; --raised:#E4DFD5; --line:#D6CFC3; --ink:#29251F; --muted:#6A6257; --accent:#8A5D1A; --sage:#476E51; --page:#E4DFD5; }
+/* Progress in light mode: lighter cards on the page and darker lines, so cards, tiles and empty bars stand out.
+   Scoped to Progress only; the Workspace light theme is unchanged. */
+:root.light .progress-page { --panel:#FBF9F5; --line:#BDB3A3; --muted:#575046; font-weight: 500; }
+/* Dark text on cream reads thinner than light text on dark, hence medium weight (Inter 500 is loaded) */
 
 @layer base {
   body {

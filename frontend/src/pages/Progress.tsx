@@ -34,7 +34,7 @@ export function Progress() {
 
   // Stable gutter: the page doesn't shift sideways when a scrollbar appears.
   return (
-    <div className="h-full overflow-auto [scrollbar-gutter:stable]">
+    <div className="progress-page h-full overflow-auto [scrollbar-gutter:stable]">
       <div className="mx-auto flex max-w-7xl flex-col gap-6 p-6">
         <h1 className="font-serif text-2xl text-ink">Progress</h1>
 
