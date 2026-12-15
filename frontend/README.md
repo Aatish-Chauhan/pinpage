@@ -5,7 +5,7 @@ Built with React, TypeScript and Vite. Notes, PDFs and sessions are saved in you
 
 ## Features
 
-- **PDF reader + notes side by side.** Select text in the PDF to add it as a heading, text, list item, definition, highlight or quote; each note gets a `p.N` page chip that jumps back to the page.
+- **PDF reader + notes side by side** (1-click structured capture). Select text in the PDF to add it as a heading, text, list item, definition, highlight or quote; each note gets a `p.N` page chip that jumps back to the page.
 - **Snip:** drag a box on the page to copy it into your notes as an image.
 - **AI summary and quiz:** summarise a page range into an editable card, or get flashcards from your notes or from PDF pages.
 - **Focus timer** with a short break screen; sessions are saved per subject.
