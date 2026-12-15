@@ -1,4 +1,4 @@
-# Study app: frontend (React UI)
+# PinPage: frontend (React UI)
 
 The browser app: a PDF reader beside a notes editor, with AI summaries and quizzes, a focus timer and a progress page.
 Built with React, TypeScript and Vite. Notes, PDFs and sessions are saved in your browser (IndexedDB); only page text is sent to the backend, for AI features.
@@ -64,7 +64,7 @@ Restart `npm run dev` after changing `.env`.
 ## Troubleshooting
 
 - **AI always says it's offline:** check `VITE_API_URL`, that the backend is running, and that it allows CORS from `http://localhost:5173`. Restart `npm run dev` after editing `.env`.
-- **Start fresh:** your data lives in the browser's IndexedDB (database `ryze-study`). Clear it in DevTools → Application → Storage.
+- **Start fresh:** your data lives in the browser's IndexedDB (database `pinpage`). Clear it in DevTools → Application → Storage.
 
 ## Privacy
 
