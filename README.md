@@ -103,6 +103,8 @@ In `frontend/.env`:
 
 **Just want to try it?** Skip the backend and set `VITE_FAKE_API=true`. Summaries and quizzes return fixed example data; everything else works normally.
 
+**Need a PDF to test with?** Open [demo/philosophy-ch2-excerpt.pdf](demo/philosophy-ch2-excerpt.pdf), the 12-page excerpt used in the demo video (credit below).
+
 More detail: [frontend/README.md](frontend/README.md).
 
 ## Privacy
@@ -141,4 +143,4 @@ Full details: [AI_USAGE.md](AI_USAGE.md).
 ## Credits
 
 - Fonts: [Inter](https://fonts.google.com/specimen/Inter) and [Newsreader](https://fonts.google.com/specimen/Newsreader) (Google Fonts, SIL Open Font License)
-- Demo PDF: _title, author, licence and link to be added_
+- Demo PDF: excerpt (Chapter 2, sections 2.1–2.2) from [Introduction to Philosophy](https://openstax.org/details/books/introduction-philosophy) by Nathan Smith et al., OpenStax, licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Access for free at openstax.org.
